@@ -2,29 +2,19 @@
 // 毎時のトリガーで動かし，返信の受付の間だけ処理する．
 // 日付名のシートは，1行目が苗字，2行目がメールアドレス，3行目以降がシフトで，C 列以降が1人1列である
 
+import { readMembers } from "./members";
 import { readSettings } from "./settings";
 import { getSheet } from "./sheet";
 import { dateCellKey, parseAddress, parseShiftReply, replyDeadline } from "./shiftReply";
-import { findLatestSentMail, recordCollectedAt, sentSheetName } from "./timeLine";
+import {
+  findLatestSentMail,
+  type LatestSentMail,
+  recordCollectedAt,
+  sentSheetName,
+} from "./timeLine";
 
-const MEMBER_SHEET_NAME = "employeeID";
-const FIRST_MEMBER_COLUMN = 3;
-const FIRST_SHIFT_ROW = 3;
-
-// employeeID シートから，小文字にしたメールアドレス（F 列）から苗字（D 列）への対応を返す
-function readMemberNames(): Map<string, string> {
-  const names = new Map<string, string>();
-  // 1行目は見出しなので2行目から読む
-  for (const row of getSheet(MEMBER_SHEET_NAME).getDataRange().getValues().slice(1)) {
-    const address = String(row[5] ?? "")
-      .trim()
-      .toLowerCase();
-    if (address !== "") {
-      names.set(address, String(row[3] ?? ""));
-    }
-  }
-  return names;
-}
+export const FIRST_MEMBER_COLUMN = 3;
+export const FIRST_SHIFT_ROW = 3;
 
 // 返信の差出人のアドレスを返す．Google グループは差出人をグループのアドレスに書き換えることがあるので，
 // 差出人がグループ（宛先）のアドレスなら，Reply-To のアドレスを使う
@@ -91,7 +81,11 @@ export function collectShiftReplies(): void {
     console.log("返信の受付の時間外なので，何もしません。");
     return;
   }
+  writeRepliesUntil(latest, deadline);
+}
 
+// latest の募集のスレッドから，前回より後で until までに届いた返信を読み，日付名のシートに書く
+export function writeRepliesUntil(latest: LatestSentMail, until: Date): void {
   if (latest.threadId === "") {
     throw new Error(`timeLine シートの ${latest.row} 行目にスレッドIDがありません。`);
   }
@@ -101,14 +95,17 @@ export function collectShiftReplies(): void {
   }
   const sheet = getSheet(sentSheetName(latest.sentAt));
   const { recipientEmail } = readSettings();
-  const names = readMemberNames();
+  const members = readMembers();
 
-  // 1通目はシフト提出依頼メールそのものなので除き，前回より後に届いた返信だけを読む
+  // 1通目はシフト提出依頼メールそのものなので除き，前回より後で until までに届いた返信だけを読む
   const since = (latest.collectedAt ?? latest.sentAt).getTime();
   const replies = thread
     .getMessages()
     .slice(1)
-    .filter((message) => message.getDate().getTime() > since)
+    .filter((message) => {
+      const time = message.getDate().getTime();
+      return time > since && time <= until.getTime();
+    })
     .sort((a, b) => a.getDate().getTime() - b.getDate().getTime());
   if (replies.length === 0) {
     console.log("新しい返信はありません。");
@@ -122,7 +119,7 @@ export function collectShiftReplies(): void {
       console.warn(`${address} の返信に破線で囲まれた部分がないので飛ばしました。`);
       continue;
     }
-    const name = names.get(address);
+    const name = members.get(address)?.name;
     if (name === undefined) {
       console.warn(`${address} は employeeID シートにないので，苗字なしで登録します。`);
     }

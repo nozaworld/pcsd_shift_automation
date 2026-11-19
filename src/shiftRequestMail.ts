@@ -1,18 +1,11 @@
 // シフト提出依頼メール：翌週月曜日から平日10日分の営業時間を送り，シフトの提出を依頼する
 
 import { getIrregularScheduleForWeek } from "./calendar";
-import { getRecipientEmail, getSenderEmail } from "./config";
+import { getSettings } from "./config";
 import { isPassedTwoWeekCycle, offsetDate } from "./date";
 import { errorMessage, timeFormatter } from "./format";
 import { fetchShopSchedule, toShiftInfo } from "./schedule";
-import {
-  getSheet,
-  getShiftMakerInfo,
-  makeNewSheet,
-  sendMailTimeStamp,
-  setValuesToColumn,
-  signature,
-} from "./sheet";
+import { makeNewSheet, sendMailTimeStamp, setValuesToColumn } from "./sheet";
 
 // メールに載せる営業日の数
 const SHIFT_DAY_COUNT = 10;
@@ -37,11 +30,8 @@ function listWeekdays(start: Date, count: number): Date[] {
 }
 
 export function sendShiftRequestEmail(): void {
-  const recipientEmail = getRecipientEmail();
-  const shiftMaker = getShiftMakerInfo();
-  if (!shiftMaker) {
-    throw new Error("employeeID シートにシフト作成者のチェックが入った行がありません。");
-  }
+  // 設定値が足りなければ，ここで例外を投げてメールを送らずに止まる
+  const { recipientEmail, autoSend } = getSettings();
 
   // 実際の日付の7日後を基準日にする
   const baseDate = offsetDate(new Date(), 7);
@@ -53,9 +43,7 @@ export function sendShiftRequestEmail(): void {
     return;
   }
 
-  // setting シートの C4 セルが自動送信のオン・オフを表す
-  const flag = getSheet("setting").getRange("C4").getValue();
-  if (!flag) {
+  if (!autoSend) {
     console.log("自動送信がオフになっています。");
     return;
   }
@@ -79,7 +67,7 @@ export function sendShiftRequestEmail(): void {
   const dayList = ["日付"];
   const timeList = ["営業時間"];
 
-  const header = `PCサポートデスクの皆様\n\nいつもお世話になっております．\n${shiftMaker.grade}年の${shiftMaker.name}です．\n\n${periodDisplayStart}~${periodDisplayEnd}の営業時間をお送りします．\n-----------------\n`;
+  const header = `PCサポートデスクの皆様\n\nいつもお世話になっております．\n\n${periodDisplayStart}~${periodDisplayEnd}の営業時間をお送りします．\n-----------------\n`;
 
   // フッターには，曜日と開講授業が一致しない日の注記と，シフトの提出期限を載せる
   let footer = "------------------";
@@ -92,8 +80,8 @@ export function sendShiftRequestEmail(): void {
   }
   footer += "\n";
   footer += `${Utilities.formatDate(deadline, Session.getScriptTimeZone(), "M/d(E)")}10:00までにシフトの提出をお願いします．`;
-  footer += "\n\nよろしくお願いいたします．\n\n";
-  footer += signature();
+  footer += "\n\nよろしくお願いいたします．";
+  // 提出期限の曜日が土曜日なら日本語に置き換える（月〜金は，下で本文全体に対して置き換える）
   footer = footer.replace("Sat", "土");
 
   let bodyContent = "";
@@ -132,7 +120,8 @@ export function sendShiftRequestEmail(): void {
 
     sendMailTimeStamp(
       subject,
-      getSenderEmail(),
+      // 送信者には，スクリプトを実行しているアカウント（トリガーの持ち主）を記録する
+      Session.getEffectiveUser().getEmail(),
       recipientEmail,
       offsetDate(new Date(), 7),
       threadId,

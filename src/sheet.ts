@@ -55,31 +55,6 @@ export function setValuesToColumn(sheetName: string, columnIndex: number, values
   range.setValues(values.map((value) => [value]));
 }
 
-// shomei シートの A2 セルから，メール末尾の署名を取得する
-export function signature(): string {
-  return String(getSheet("shomei").getRange("A2").getValue());
-}
-
-// シフト作成者の情報（学年・氏名・メールアドレス）
-export type ShiftMaker = {
-  grade: string;
-  name: string;
-  address: string;
-};
-
-// employeeID シートで G 列にチェックが入っている最初の行を，シフト作成者として返す．
-// 列は B: 学年，D: 氏名，F: メールアドレス，G: シフト作成者のチェック．該当がなければ undefined を返す
-export function getShiftMakerInfo(): ShiftMaker | undefined {
-  const data = getSheet("employeeID").getDataRange().getValues();
-  // 1行目は見出しなので2行目から調べる
-  for (const row of data.slice(1)) {
-    if (row[6] === true) {
-      return { grade: String(row[1]), name: String(row[3]), address: String(row[5]) };
-    }
-  }
-  return undefined;
-}
-
 // timeLine シートの記録のうち送信日時（E列）が最も新しい行の，日付（yyyy/MM/dd）とスレッドID（F列）を返す
 export function getLatestDateAndThreadId(): [string, string] {
   const data = getSheet("timeLine").getDataRange().getValues();

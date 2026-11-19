@@ -42,7 +42,7 @@ export function sendShiftRequestEmail(): void {
     return;
   }
   if (!autoSend) {
-    console.log("自動送信がオフになっています。");
+    console.log("シフト依頼自動送信がオフになっています。");
     return;
   }
 

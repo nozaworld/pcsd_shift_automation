@@ -1,142 +1,108 @@
 // シフト提出依頼メール：翌週月曜日から平日10日分の営業時間を送り，シフトの提出を依頼する
 
-import { getIrregularScheduleForWeek } from "./calendar";
-import { getSettings } from "./config";
-import { isPassedTwoWeekCycle, offsetDate } from "./date";
-import { errorMessage, timeFormatter } from "./format";
-import { fetchShopSchedule, NO_SCHEDULE_INFO } from "./schedule";
-import { makeNewSheet, sendMailTimeStamp, setValuesToColumn } from "./sheet";
+import {
+  addDays,
+  formatDate,
+  formatMonthDayWithWeekday,
+  isSendWeek,
+  isWeekend,
+  mondayOnOrAfter,
+} from "./date";
+import { errorMessage } from "./error";
+import { normalizeCellText } from "./format";
+import { fetchIrregularLectureDays } from "./lectureCalendar";
+import { readSettings } from "./settings";
+import { createSheet, writeColumn } from "./sheet";
+import { buildShiftRequestMail, type ShiftDay } from "./shiftRequestMailText";
+import { fetchShopSchedule, NO_SCHEDULE_INFO, scheduleKey } from "./shopSchedule";
+import { recordSentMail } from "./timeLine";
 
 // メールに載せる営業日の数
 const SHIFT_DAY_COUNT = 10;
 
-// 日付を「M/d(E)」で書式化する．曜日（E）は英語の略称（Mon など）になる
-function formatShiftDate(date: Date): string {
-  return Utilities.formatDate(date, Session.getScriptTimeZone(), "M/d(E)");
-}
+// 基準日を実際の日付の何日後にするか
+const BASE_DATE_OFFSET_DAYS = 7;
+
+// 提出期限を基準日の何日前にするか（実際の日付の2日後になる）
+const DEADLINE_DAYS_BEFORE_BASE = 5;
 
 // start から土日を飛ばして平日を count 日分並べる
 function listWeekdays(start: Date, count: number): Date[] {
   const dates: Date[] = [];
-  const currentDate = new Date(start);
-  for (let i = 0; i < count; i++) {
-    while (currentDate.getDay() === 0 || currentDate.getDay() === 6) {
-      currentDate.setDate(currentDate.getDate() + 1);
+  let current = new Date(start);
+  while (dates.length < count) {
+    if (!isWeekend(current)) {
+      dates.push(current);
     }
-    dates.push(new Date(currentDate));
-    currentDate.setDate(currentDate.getDate() + 1);
+    current = addDays(current, 1);
   }
   return dates;
 }
 
+// 日付名のシート（例: 「2026/11/19」）を作り，A 列に日付，B 列に営業時間を書く．
+// このシートの C 列以降には，あとで返信を集計する処理が各メンバーのシフトを書く
+function writeShiftSheet(sheetName: string, shiftDays: ShiftDay[]): void {
+  createSheet(sheetName);
+  const dates = ["日付", ...shiftDays.map(({ date }) => formatMonthDayWithWeekday(date))];
+  const shifts = ["営業時間", ...shiftDays.map(({ shiftInfo }) => shiftInfo)];
+  writeColumn(sheetName, 1, dates.map(normalizeCellText));
+  writeColumn(sheetName, 2, shifts.map(normalizeCellText));
+}
+
 export function sendShiftRequestEmail(): void {
   // 設定値が足りなければ，ここで例外を投げてメールを送らずに止まる
-  const { recipientEmail, autoSend } = getSettings();
+  const { recipientEmail, autoSend } = readSettings();
 
-  // 実際の日付の7日後を基準日にする
-  const baseDate = offsetDate(new Date(), 7);
-  // 提出期限は基準日の5日前（実際の日付の2日後）
-  const deadline = offsetDate(baseDate, -5);
+  const today = new Date();
+  const baseDate = addDays(today, BASE_DATE_OFFSET_DAYS);
 
-  if (!isPassedTwoWeekCycle(baseDate)) {
+  if (!isSendWeek(baseDate)) {
     console.log("今週はシフト提出依頼メール送信の週ではありません。スキップします。");
     return;
   }
-
   if (!autoSend) {
     console.log("自動送信がオフになっています。");
     return;
   }
 
-  // 基準日の次の月曜日（基準日が月曜日ならその日）から平日を並べる
-  const firstMonday = new Date(baseDate);
-  firstMonday.setDate(firstMonday.getDate() + ((1 + 7 - baseDate.getDay()) % 7));
-  const shiftDates = listWeekdays(firstMonday, SHIFT_DAY_COUNT);
+  // 基準日以降で最初の月曜日から平日を並べる
+  const dates = listWeekdays(mondayOnOrAfter(baseDate), SHIFT_DAY_COUNT);
+  const schedule = fetchShopSchedule(dates);
+  const shiftDays = dates.map((date) => ({
+    date,
+    shiftInfo: schedule[scheduleKey(date)] ?? NO_SCHEDULE_INFO,
+  }));
 
-  const allScheduleData = fetchShopSchedule(shiftDates);
+  const firstDate = dates[0];
+  const lastDate = dates[dates.length - 1];
+  const irregularDays = firstDate && lastDate ? fetchIrregularLectureDays(firstDate, lastDate) : [];
 
-  const firstDate = shiftDates[0];
-  const lastDate = shiftDates[shiftDates.length - 1];
-  if (!firstDate || !lastDate) {
-    throw new Error("シフトの対象日を作れませんでした。");
-  }
-  const periodDisplayStart = formatShiftDate(firstDate);
-  const periodDisplayEnd = formatShiftDate(lastDate);
-
-  // 日付シートの1列目・2列目に書く値（先頭は見出し）
-  const dayList = ["日付"];
-  const timeList = ["営業時間"];
-
-  const header = `PCサポートデスクの皆様\n\nいつもお世話になっております．\n\n${periodDisplayStart}~${periodDisplayEnd}の営業時間をお送りします．\n-----------------\n`;
-
-  // フッターには，曜日と開講授業が一致しない日の注記と，シフトの提出期限を載せる
-  let footer = "------------------";
-  const irregularEventList = getIrregularScheduleForWeek(baseDate);
-  if (irregularEventList.length > 0) {
-    footer += "\nなお，以下のように曜日と開講授業が一致しない日があるのでお気をつけください．\n";
-    for (const event of irregularEventList) {
-      footer += `・${event}\n`;
-    }
-  }
-  footer += "\n";
-  footer += `${Utilities.formatDate(deadline, Session.getScriptTimeZone(), "M/d(E)")}10:00までにシフトの提出をお願いします．`;
-  footer += "\n\nよろしくお願いいたします．";
-  // 提出期限の曜日が土曜日なら日本語に置き換える（月〜金は，下で本文全体に対して置き換える）
-  footer = footer.replace("Sat", "土");
-
-  let bodyContent = "";
-  shiftDates.forEach((date, index) => {
-    const dateStrFormatted = formatShiftDate(date);
-    const dateKey = Utilities.formatDate(date, Session.getScriptTimeZone(), "yyyyMMdd");
-    const shiftInfo = allScheduleData[dateKey] ?? NO_SCHEDULE_INFO;
-
-    bodyContent += `${dateStrFormatted} ${shiftInfo}\n`;
-    dayList.push(dateStrFormatted);
-    timeList.push(shiftInfo);
-    // 1週目の5日分のあとに空行を入れる
-    if (index === 4) {
-      bodyContent += "\n";
-    }
-  });
-
-  // 英語の曜日を日本語に置き換える
-  const subject = `【PCサポートデスク】${periodDisplayStart}~${periodDisplayEnd}の予定について`
-    .replace("Mon", "月")
-    .replace("Fri", "金");
-  const emailBody = (header + bodyContent + footer)
-    .replace(/Mon/g, "月")
-    .replace(/Tue/g, "火")
-    .replace(/Wed/g, "水")
-    .replace(/Thu/g, "木")
-    .replace(/Fri/g, "金");
+  const { subject, body } = buildShiftRequestMail(
+    shiftDays,
+    irregularDays,
+    addDays(baseDate, -DEADLINE_DAYS_BEFORE_BASE),
+  );
 
   try {
-    GmailApp.sendEmail(recipientEmail, subject, emailBody);
+    GmailApp.sendEmail(recipientEmail, subject, body);
     console.log("シフト提出依頼メールを送信しました。");
 
     // 送ったメールのスレッドを検索して threadId を取得する
     const threads = GmailApp.search(`subject:"${subject}" to:${recipientEmail}`, 0, 1);
-    const threadId = threads[0]?.getId() ?? "";
 
-    sendMailTimeStamp(
+    recordSentMail({
       subject,
       // 送信者には，スクリプトを実行しているアカウント（トリガーの持ち主）を記録する
-      Session.getEffectiveUser().getEmail(),
-      recipientEmail,
-      offsetDate(new Date(), 7),
-      threadId,
-    );
+      sender: Session.getEffectiveUser().getEmail(),
+      recipient: recipientEmail,
+      // 送信日時には，元のコードと同じく実際の日時の7日後を記録する．
+      // 日付名のシートの名前（実際の日付）と食い違うので，返信を集計する処理の移植と一緒に直す
+      sentAt: addDays(new Date(), BASE_DATE_OFFSET_DAYS),
+      threadId: threads[0]?.getId() ?? "",
+    });
 
-    // 実際の日付（基準日の7日前）を「2005/01/17」の形の名前にしてシートを作り，日付と営業時間を書く
-    const sheetName = Utilities.formatDate(
-      offsetDate(baseDate, -7),
-      Session.getScriptTimeZone(),
-      "yyyy/MM/dd",
-    );
-    makeNewSheet(sheetName);
-    setValuesToColumn(sheetName, 1, dayList.map(timeFormatter));
-    setValuesToColumn(sheetName, 2, timeList.map(timeFormatter));
+    writeShiftSheet(formatDate(today, "yyyy/MM/dd"), shiftDays);
   } catch (e) {
-    console.error(`メール送信に失敗しました: ${errorMessage(e)}`);
+    console.error(`メールの送信または記録に失敗しました: ${errorMessage(e)}`);
   }
 }

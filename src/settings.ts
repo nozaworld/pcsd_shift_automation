@@ -2,6 +2,8 @@
 // メールアドレスなどの実データはコードに書かず，スプレッドシートに置く．
 // setting シートは A 列が項目名，B 列が値の表で，1行目は見出しとする
 
+import { getSheet } from "./sheet";
+
 const SETTING_SHEET_NAME = "setting";
 
 // 送信の処理が使う設定値
@@ -14,13 +16,9 @@ export type Settings = {
 
 // setting シートの表を，項目名から値への対応にして返す
 function readSettingTable(): Map<string, unknown> {
-  const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SETTING_SHEET_NAME);
-  if (!sheet) {
-    throw new Error(`シート ${SETTING_SHEET_NAME} が見つかりません。`);
-  }
   const table = new Map<string, unknown>();
   // 1行目は見出しなので2行目から読む
-  for (const [name, value] of sheet.getDataRange().getValues().slice(1)) {
+  for (const [name, value] of getSheet(SETTING_SHEET_NAME).getDataRange().getValues().slice(1)) {
     const key = String(name ?? "").trim();
     if (key !== "") {
       table.set(key, value);
@@ -39,7 +37,7 @@ function requireValue(table: Map<string, unknown>, name: string): unknown {
 }
 
 // setting シートから設定値を読む．足りない項目があれば例外を投げる
-export function getSettings(): Settings {
+export function readSettings(): Settings {
   const table = readSettingTable();
   return {
     recipientEmail: String(requireValue(table, "宛先")).trim(),

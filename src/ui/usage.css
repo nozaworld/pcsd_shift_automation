@@ -1,0 +1,120 @@
+/* 英国の古典的な書物を模した配色．生成りの紙に濃紺の文字，深緑と臙脂を差し色，金茶を罫線に使う */
+:root {
+  --paper: #f7f1e3;
+  --paper-deep: #efe6d0;
+  --ink: #1f2a44;
+  --green: #1e4d3a;
+  --claret: #7a1f2b;
+  --gold: #a8874f;
+}
+body {
+  margin: 0;
+  padding: 0 14px 28px;
+  font-family: "Noto Serif JP", "Hiragino Mincho ProN", "Yu Mincho", serif;
+  font-size: 13px;
+  line-height: 1.8;
+  color: var(--ink);
+  background: var(--paper);
+}
+header {
+  margin: 0 -14px 18px;
+  padding: 16px 14px 12px;
+  text-align: center;
+  color: var(--paper);
+  background: var(--green);
+  border-bottom: 3px double var(--gold);
+}
+header .crest {
+  display: block;
+  font-size: 11px;
+  letter-spacing: 0.3em;
+  color: var(--gold);
+}
+header .title {
+  display: block;
+  margin-top: 2px;
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+}
+h2 {
+  margin: 26px 0 8px;
+  padding: 0 0 4px;
+  font-size: 14.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--green);
+  border-bottom: 3px double var(--gold);
+}
+h2::before {
+  content: "❦";
+  margin-right: 6px;
+  color: var(--claret);
+}
+header + h2 {
+  margin-top: 0;
+}
+p,
+ol,
+ul {
+  margin: 6px 0;
+}
+ol,
+ul {
+  padding-left: 20px;
+}
+li::marker {
+  color: var(--claret);
+}
+table {
+  width: 100%;
+  margin: 8px 0;
+  border-collapse: collapse;
+  border-top: 2px solid var(--ink);
+  border-bottom: 2px solid var(--ink);
+}
+th,
+td {
+  padding: 5px 6px;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid var(--gold);
+}
+/* setting シートの項目名は，狭いサイドバーでも途中で折り返さない */
+table.keys th:first-child,
+table.keys td:first-child {
+  white-space: nowrap;
+}
+th {
+  font-weight: 700;
+  color: var(--paper);
+  background: var(--ink);
+}
+tr:nth-child(odd) td {
+  background: var(--paper-deep);
+}
+code {
+  padding: 0 3px;
+  font-family: "SFMono-Regular", Menlo, monospace;
+  font-size: 11.5px;
+  color: var(--claret);
+  background: var(--paper-deep);
+  border: 1px solid #ddd0b0;
+  border-radius: 2px;
+}
+/* 注意書きは枠で囲まず，先頭に「※」を付ける．2行目以降は「※」の後ろにそろえる */
+.note {
+  margin: 8px 0;
+  padding-left: 1em;
+  text-indent: -1em;
+}
+.note::before {
+  content: "※";
+}
+footer {
+  margin-top: 28px;
+  text-align: center;
+  font-size: 11px;
+  letter-spacing: 0.3em;
+  color: var(--gold);
+}

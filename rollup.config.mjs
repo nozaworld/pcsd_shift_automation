@@ -29,18 +29,28 @@ const copyManifest = () => ({
   },
 });
 
-// スプレッドシートのサイドバーに表示する使い方（src/ui/usage.html）を dist/ に複製する．
-// clasp push は dist/ の .html を GAS の HTML ファイル（usage）として送る
+// スプレッドシートのサイドバーに表示する使い方（src/ui/usage.html）を dist/ に出力する．
+// GAS にはプロジェクトのファイルを URL で配る仕組みがなく，HTML から別の CSS ファイルを読み込めない．
+// そのため，usage.html の <link rel="stylesheet" href="usage.css" /> を，usage.css の中身を入れた
+// <style> に置き換えて1つのファイルにする．
+// clasp push は dist/ の .html を GAS の HTML ファイル（usage）として送る．
+const USAGE_CSS_LINK = '<link rel="stylesheet" href="usage.css" />';
 const copyUsage = () => ({
   name: "copy-usage",
   buildStart() {
     this.addWatchFile("src/ui/usage.html");
+    this.addWatchFile("src/ui/usage.css");
   },
   generateBundle() {
+    const html = readFileSync("src/ui/usage.html", "utf8");
+    if (!html.includes(USAGE_CSS_LINK)) {
+      this.error(`src/ui/usage.html に ${USAGE_CSS_LINK} がありません。`);
+    }
+    const css = readFileSync("src/ui/usage.css", "utf8");
     this.emitFile({
       type: "asset",
       fileName: "usage.html",
-      source: readFileSync("src/ui/usage.html", "utf8"),
+      source: html.replace(USAGE_CSS_LINK, () => `<style>\n${css}</style>`),
     });
   },
 });

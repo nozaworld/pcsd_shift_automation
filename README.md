@@ -38,6 +38,8 @@ claspがGASのプロジェクトを読み書きするには，Googleアカウン
 
 スプレッドシートの操作方法は`src/ui/usage.html`に書いてある．スプレッドシートを開くと「PCSD」メニューが追加され，メニューの「使い方」から`src/ui/usage.html`をサイドバーに表示できる．`src/ui/usage.html`はスプレッドシートを使う人に向けた説明なので，シートの使い方を変えたら`src/ui/usage.html`も更新する．
 
+見た目のCSSは`src/ui/usage.css`に分けて書く．GASにはプロジェクトのファイルをURLで配る仕組みがなく，HTMLから別のCSSファイルを読み込めない．そのため，ビルドが`src/ui/usage.html`の`<link rel="stylesheet" href="usage.css" />`を，CSSの中身を入れた`<style>`に置き換える．手元で`src/ui/usage.html`をブラウザで開くと，同じ見た目を`link`で確かめられる．
+
 ## トリガー
 
 GASのトリガーは，GASエディタの「トリガー」の画面で手で設定する．コードはトリガーを作らない．
@@ -60,7 +62,7 @@ GASのトリガーは，GASエディタの「トリガー」の画面で手で�
 
 | コマンド | 内容 |
 |---|---|
-| `pnpm build` | `src/`を`dist/main.js`にまとめ，`appsscript.json`と`src/ui/usage.html`を`dist/`に複製する |
+| `pnpm build` | `src/`を`dist/main.js`にまとめ，`appsscript.json`を`dist/`に複製する．`src/ui/usage.css`を埋め込んだ`src/ui/usage.html`を`dist/usage.html`に出力する |
 | `pnpm typecheck` | `tsc --noEmit`で型を検査する |
 | `pnpm check` | Biomeで整形・Lint・importの並びを検査する |
 | `pnpm check:fix` | Biomeで整形とimportの並べ替えを行い，直せるLintの指摘を直す |

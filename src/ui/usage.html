@@ -3,72 +3,29 @@
   <head>
     <meta charset="utf-8" />
     <base target="_top" />
-    <style>
-      body {
-        margin: 0;
-        padding: 12px 14px 24px;
-        font-family: "Hiragino Sans", "Noto Sans JP", sans-serif;
-        font-size: 13px;
-        line-height: 1.7;
-        color: #202124;
-        background: #ffffff;
-      }
-      h2 {
-        margin: 20px 0 6px;
-        padding-bottom: 4px;
-        font-size: 14px;
-        border-bottom: 1px solid #dadce0;
-      }
-      h2:first-child {
-        margin-top: 0;
-      }
-      p,
-      ol,
-      ul {
-        margin: 6px 0;
-      }
-      ol,
-      ul {
-        padding-left: 20px;
-      }
-      table {
-        width: 100%;
-        margin: 6px 0;
-        border-collapse: collapse;
-      }
-      th,
-      td {
-        padding: 4px 6px;
-        text-align: left;
-        vertical-align: top;
-        border: 1px solid #dadce0;
-      }
-      th {
-        background: #f1f3f4;
-        font-weight: 600;
-      }
-      code {
-        padding: 0 3px;
-        font-family: "SFMono-Regular", Menlo, monospace;
-        font-size: 12px;
-        background: #f1f3f4;
-        border-radius: 3px;
-      }
-      .note {
-        margin: 8px 0;
-        padding: 6px 8px;
-        background: #fef7e0;
-        border-left: 3px solid #f9ab00;
-      }
-    </style>
+    <!-- 見出しと本文に明朝体を使う．読み込めないときは端末の明朝体で表示する -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@400;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <!-- ビルドのときに usage.css の中身を style 要素として埋め込む（rollup.config.mjs）．
+         手元でこのファイルを開いても見た目を確かめられるよう，link で読み込む形にしておく． -->
+    <link rel="stylesheet" href="usage.css" />
   </head>
   <body>
+    <header>
+      <span class="crest">PC SUPPORT DESK</span>
+      <span class="title">使い方</span>
+    </header>
+
     <h2>setting シートの書き方</h2>
     <p>
       シフト提出依頼メールは，<code>setting</code> シートの設定を読んで送られます。
       <code>setting</code> シートは，A 列に項目名，B 列に値を書く表です。1行目は見出しの行です。
     </p>
-    <table>
+    <table class="keys">
       <tr>
         <th>A 列（項目名）</th>
         <th>B 列（値）</th>
@@ -90,8 +47,7 @@
       項目名は上の表のとおりに書きます。項目名が違っていると，その項目は読まれません。
       行の順番は入れ替えてもかまいません。
     </p>
-    <p class="note">
-      「宛先」か「シフト依頼自動送信」の行がない場合や，値が空の場合は，メールは送られません。
+    <p class="note">「宛先」か「シフト依頼自動送信」の行がない場合や，値が空の場合は，メールは送られません。
       この場合，GAS の実行ログに，足りない項目の名前がエラーとして記録されます。
     </p>
     <p>
@@ -152,8 +108,7 @@
       <li>年度が変わって学年が上がったら，全員の B 列を書き換えます。</li>
       <li>研修生が研修を終えたら，その人の「研修生」のチェックを外します。</li>
     </ul>
-    <p class="note">
-      「研修生」の列がないと，シフトを作る処理は全員を経験者として扱います。
+    <p class="note">「研修生」の列がないと，シフトを作る処理は全員を経験者として扱います。
     </p>
 
     <h2>シフトの自動作成</h2>
@@ -199,5 +154,6 @@
       今の募集のシートと，<code>setting</code>・<code>timeLine</code>・<code>employeeID</code> などのシートは削除しません。
       削除したシートは，スプレッドシートの「ファイル → 変更履歴」から戻せます。
     </p>
+    <footer>❦ ❦ ❦</footer>
   </body>
 </html>

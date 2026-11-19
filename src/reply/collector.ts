@@ -1,5 +1,5 @@
 // シフトの返信の集計：シフト提出依頼メールへの返信を読み，日付名のシートに各メンバーのシフトを書く．
-// 毎時のトリガーで動かし，返信の受付の間だけ処理する
+// 毎時のトリガーで動かし，返信の受付の間だけ処理する．
 
 import { dateSheetName, writeMemberShifts } from "../sheets/dateSheet";
 import { readMembers } from "../sheets/members";
@@ -9,7 +9,7 @@ import { findLatestSentMail, type LatestSentMail, recordCollectedAt } from "../s
 import { parseAddress, parseShiftReply, replyDeadline } from "./replyText";
 
 // 返信の差出人のアドレスを返す．Google グループは差出人をグループのアドレスに書き換えることがあるので，
-// 差出人がグループ（宛先）のアドレスなら，Reply-To のアドレスを使う
+// 差出人がグループ（宛先）のアドレスなら，Reply-To のアドレスを使う．
 function senderAddress(message: GoogleAppsScript.Gmail.GmailMessage, listAddress: string): string {
   const from = parseAddress(message.getFrom());
   if (from === listAddress.trim().toLowerCase()) {
@@ -30,7 +30,7 @@ export function collectShiftReplies(): void {
   writeRepliesUntil(latest, deadline);
 }
 
-// latest の募集のスレッドから，前回より後で until までに届いた返信を読み，日付名のシートに書く
+// latest の募集のスレッドから，前回より後で until までに届いた返信を読み，日付名のシートに書く．
 export function writeRepliesUntil(latest: LatestSentMail, until: Date): void {
   if (latest.threadId === "") {
     throw new Error(`timeLine シートの ${latest.row} 行目にスレッドIDがありません。`);
@@ -43,7 +43,7 @@ export function writeRepliesUntil(latest: LatestSentMail, until: Date): void {
   const { recipientEmail } = readSettings();
   const members = readMembers();
 
-  // 1通目はシフト提出依頼メールそのものなので除き，前回より後で until までに届いた返信だけを読む
+  // 1通目はシフト提出依頼メールそのものなので除き，前回より後で until までに届いた返信だけを読む．
   const since = (latest.collectedAt ?? latest.sentAt).getTime();
   const replies = thread
     .getMessages()

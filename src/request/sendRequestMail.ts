@@ -1,4 +1,4 @@
-// シフト提出依頼メール：翌週月曜日から平日10日分の営業時間を送り，シフトの提出を依頼する
+// シフト提出依頼メール：翌週月曜日から平日10日分の営業時間を送り，シフトの提出を依頼する．
 
 import { addDays, isSendWeek, isWeekend, mondayOnOrAfter } from "../lib/date";
 import { errorMessage } from "../lib/error";
@@ -9,16 +9,16 @@ import { fetchIrregularLectureDays } from "./lectureCalendar";
 import { buildShiftRequestMail, hasWorkDay } from "./requestMailText";
 import { fetchShopSchedule, NO_SCHEDULE_INFO, scheduleKey } from "./shopSchedule";
 
-// メールに載せる営業日の数
+// メールに載せる営業日の数．
 const SHIFT_DAY_COUNT = 10;
 
-// 基準日を実際の日付の何日後にするか
+// 基準日を実際の日付の何日後にするか．
 const BASE_DATE_OFFSET_DAYS = 7;
 
-// 提出期限を基準日の何日前にするか（実際の日付の2日後になる）
+// 提出期限を基準日の何日前にするか（実際の日付の2日後になる）．
 const DEADLINE_DAYS_BEFORE_BASE = 5;
 
-// start から土日を飛ばして平日を count 日分並べる
+// start から土日を飛ばして平日を count 日分並べる．
 function listWeekdays(start: Date, count: number): Date[] {
   const dates: Date[] = [];
   let current = new Date(start);
@@ -32,7 +32,7 @@ function listWeekdays(start: Date, count: number): Date[] {
 }
 
 export function sendShiftRequestEmail(): void {
-  // 設定値が足りなければ，ここで例外を投げてメールを送らずに止まる
+  // 設定値が足りなければ，ここで例外を投げてメールを送らずに止まる．
   const { recipientEmail, autoSend } = readSettings();
 
   const baseDate = addDays(new Date(), BASE_DATE_OFFSET_DAYS);
@@ -42,11 +42,11 @@ export function sendShiftRequestEmail(): void {
     return;
   }
   if (!autoSend) {
-    console.log("自動送信がオフになっています。");
+    console.log("シフト依頼自動送信がオフになっています。");
     return;
   }
 
-  // 基準日以降で最初の月曜日から平日を並べる
+  // 基準日以降で最初の月曜日から平日を並べる．
   const dates = listWeekdays(mondayOnOrAfter(baseDate), SHIFT_DAY_COUNT);
   const schedule = fetchShopSchedule(dates);
   const shiftDays = dates.map((date) => ({
@@ -70,22 +70,22 @@ export function sendShiftRequestEmail(): void {
 
   try {
     // 下書きを作ってから送ると，送ったメールが返るので，検索せずにスレッドIDを取れる．
-    // 送った直後に検索すると，メールがまだ検索結果に出ず，スレッドIDが空になることがある
+    // 送った直後に検索すると，メールがまだ検索結果に出ず，スレッドIDが空になることがある．
     const message = GmailApp.createDraft(recipientEmail, subject, body).send();
     console.log("シフト提出依頼メールを送信しました。");
-    // GAS の型定義では getDate() が GAS 独自の Date 型なので，標準の Date に直す
+    // GAS の型定義では getDate() が GAS 独自の Date 型なので，標準の Date に直す．
     const sentAt = new Date(message.getDate().getTime());
 
     recordSentMail({
       subject,
-      // 送信者には，スクリプトを実行しているアカウント（トリガーの持ち主）を記録する
+      // 送信者には，スクリプトを実行しているアカウント（トリガーの持ち主）を記録する．
       sender: Session.getEffectiveUser().getEmail(),
       recipient: recipientEmail,
       sentAt,
       threadId: message.getThread().getId(),
     });
 
-    // 返信を集計する処理は，送信日時の日付からこのシートの名前を求めるので，同じ日付を使う
+    // 返信を集計する処理は，送信日時の日付からこのシートの名前を求めるので，同じ日付を使う．
     createDateSheet(
       dateSheetName(sentAt),
       shiftDays.map(({ date, shiftInfo }) => ({ date, hours: shiftInfo })),

@@ -1,6 +1,6 @@
 // timeLine シート（送ったメールの記録）の読み書き．
 // 列は B: 件名，C: 送信者，D: 宛先，E: 送信日時，F: スレッドID，
-// G: 返信の集計で最後に書き込んだ返信の受信日時，H: 作ったシフトを送った日時 で，1行目は見出しとする
+// G: 返信の集計で最後に書き込んだ返信の受信日時，H: 作ったシフトを送った日時 で，1行目は見出しとする．
 
 import { getSheet } from "./sheet";
 
@@ -10,7 +10,7 @@ const THREAD_ID_COLUMN = 6;
 const COLLECTED_AT_COLUMN = 7;
 const SHIFT_SENT_AT_COLUMN = 8;
 
-// timeLine シートに記録する1通のメール
+// timeLine シートに記録する1通のメール．
 export type SentMail = {
   subject: string;
   sender: string;
@@ -19,20 +19,20 @@ export type SentMail = {
   threadId: string;
 };
 
-// timeLine シートに記録された最新の送信
+// timeLine シートに記録された最新の送信．
 export type LatestSentMail = {
-  // timeLine シートの行番号
+  // timeLine シートの行番号．
   row: number;
   sentAt: Date;
   threadId: string;
-  // 最後に書き込んだ返信の受信日時．まだ書き込んでいなければ null
+  // 最後に書き込んだ返信の受信日時．まだ書き込んでいなければ null．
   collectedAt: Date | null;
-  // 作ったシフトを送った日時．まだ送っていなければ null
+  // 作ったシフトを送った日時．まだ送っていなければ null．
   shiftSentAt: Date | null;
 };
 
 // timeLine シートの最終行の次に，送ったメールを1行記録する．
-// 送信日時は Date のまま書き，シートでも日時として扱えるようにする
+// 送信日時は Date のまま書き，シートでも日時として扱えるようにする．
 export function recordSentMail(mail: SentMail): void {
   const sheet = getSheet(TIME_LINE_SHEET_NAME);
   const row = sheet.getLastRow() + 1;
@@ -42,12 +42,12 @@ export function recordSentMail(mail: SentMail): void {
   console.log("メールの送信を timeLine シートに記録しました");
 }
 
-// timeLine シートから送信日時が最も新しい送信を返す．記録がなければ例外を投げる
+// timeLine シートから送信日時が最も新しい送信を返す．記録がなければ例外を投げる．
 export function findLatestSentMail(): LatestSentMail {
   const data = getSheet(TIME_LINE_SHEET_NAME).getDataRange().getValues();
 
   let latest: LatestSentMail | null = null;
-  // 1行目は見出しなので2行目から調べる
+  // 1行目は見出しなので2行目から調べる．
   data.forEach((row, index) => {
     if (index === 0) return;
     const sentAt: unknown = row[SENT_AT_COLUMN - 1];
@@ -69,12 +69,12 @@ export function findLatestSentMail(): LatestSentMail {
   return latest;
 }
 
-// timeLine シートの row 行目に，最後に書き込んだ返信の受信日時を記録する
+// timeLine シートの row 行目に，最後に書き込んだ返信の受信日時を記録する．
 export function recordCollectedAt(row: number, collectedAt: Date): void {
   getSheet(TIME_LINE_SHEET_NAME).getRange(row, COLLECTED_AT_COLUMN).setValue(collectedAt);
 }
 
-// timeLine シートの row 行目に，作ったシフトを送った日時を記録する
+// timeLine シートの row 行目に，作ったシフトを送った日時を記録する．
 export function recordShiftSentAt(row: number, sentAt: Date): void {
   getSheet(TIME_LINE_SHEET_NAME).getRange(row, SHIFT_SENT_AT_COLUMN).setValue(sentAt);
 }

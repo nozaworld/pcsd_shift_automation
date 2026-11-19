@@ -1,8 +1,9 @@
 // 募集の締め：返信の受付が終わった月曜日に，残りの返信を書き終えてから，シフトを作って日付名のシートに書く．
-// 月曜日9時台の毎週のトリガーで動かす．作ったシフトは送らない
+// 月曜日9時台の毎週のトリガーで動かす．setting シートの「シフト自動送信」がオンなら，作ったシフトを送る
 
 import { formatDate } from "./date";
 import { readMembers } from "./members";
+import { readShiftAutoSend } from "./settings";
 import { getSheet } from "./sheet";
 import {
   type Member,
@@ -13,20 +14,10 @@ import {
 } from "./shiftPlan";
 import { replyDeadline } from "./shiftReply";
 import { FIRST_MEMBER_COLUMN, FIRST_SHIFT_ROW, writeRepliesUntil } from "./shiftReplyCollector";
+import { findShiftColumn, SHIFT_HEADER, sendShiftSchedule } from "./shiftScheduleMail";
 import { findLatestSentMail, sentSheetName } from "./timeLine";
 
-// シフトの列の1行目の見出し
-const SHIFT_HEADER = "シフト";
 const HOURS_COLUMN = 2;
-
-// シートの1行目が「シフト」の列番号を返す．なければ null を返す
-function findShiftColumn(sheet: GoogleAppsScript.Spreadsheet.Sheet): number | null {
-  const lastColumn = sheet.getLastColumn();
-  if (lastColumn < 1) return null;
-  const header = sheet.getRange(1, 1, 1, lastColumn).getValues()[0] ?? [];
-  const index = header.findIndex((cell) => String(cell).trim() === SHIFT_HEADER);
-  return index === -1 ? null : index + 1;
-}
 
 // 日付名のシートから，メンバーと日ごとの営業時間・提出を読み，シフトを作って右端の列に書く
 function writeShiftPlan(sheet: GoogleAppsScript.Spreadsheet.Sheet): void {
@@ -92,4 +83,15 @@ export function closeShiftRequest(): void {
   // 毎時の集計が最後に動いた後から受付の終わりまでに届いた返信を，シフトを作る前に書く
   writeRepliesUntil(latest, deadline);
   writeShiftPlan(sheet);
+
+  // 「シフト自動送信」にチェックがあり，まだ送っていなければ，作ったシフトをそのまま送る
+  if (!readShiftAutoSend()) {
+    console.log("シフト自動送信がオフなので，シフトは送りません。");
+    return;
+  }
+  if (latest.shiftSentAt) {
+    console.log("この募集のシフトはもう送っているので，送りません。");
+    return;
+  }
+  sendShiftSchedule(latest);
 }

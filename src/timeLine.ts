@@ -1,6 +1,6 @@
 // timeLine シート（送ったメールの記録）の読み書き．
 // 列は B: 件名，C: 送信者，D: 宛先，E: 送信日時，F: スレッドID，
-// G: 返信の集計で最後に書き込んだ返信の受信日時 で，1行目は見出しとする
+// G: 返信の集計で最後に書き込んだ返信の受信日時，H: 作ったシフトを送った日時 で，1行目は見出しとする
 
 import { formatDate } from "./date";
 import { getSheet } from "./sheet";
@@ -9,6 +9,7 @@ const TIME_LINE_SHEET_NAME = "timeLine";
 const SENT_AT_COLUMN = 5;
 const THREAD_ID_COLUMN = 6;
 const COLLECTED_AT_COLUMN = 7;
+const SHIFT_SENT_AT_COLUMN = 8;
 
 // timeLine シートに記録する1通のメール
 export type SentMail = {
@@ -27,6 +28,8 @@ export type LatestSentMail = {
   threadId: string;
   // 最後に書き込んだ返信の受信日時．まだ書き込んでいなければ null
   collectedAt: Date | null;
+  // 作ったシフトを送った日時．まだ送っていなければ null
+  shiftSentAt: Date | null;
 };
 
 // 送信日時から，日付名のシート（日付と営業時間，各メンバーのシフトを書くシート）の名前を返す
@@ -56,11 +59,13 @@ export function findLatestSentMail(): LatestSentMail {
     const sentAt: unknown = row[SENT_AT_COLUMN - 1];
     if (sentAt instanceof Date && (!latest || sentAt > latest.sentAt)) {
       const collectedAt: unknown = row[COLLECTED_AT_COLUMN - 1];
+      const shiftSentAt: unknown = row[SHIFT_SENT_AT_COLUMN - 1];
       latest = {
         row: index + 1,
         sentAt,
         threadId: String(row[THREAD_ID_COLUMN - 1] ?? ""),
         collectedAt: collectedAt instanceof Date ? collectedAt : null,
+        shiftSentAt: shiftSentAt instanceof Date ? shiftSentAt : null,
       };
     }
   });
@@ -73,4 +78,9 @@ export function findLatestSentMail(): LatestSentMail {
 // timeLine シートの row 行目に，最後に書き込んだ返信の受信日時を記録する
 export function recordCollectedAt(row: number, collectedAt: Date): void {
   getSheet(TIME_LINE_SHEET_NAME).getRange(row, COLLECTED_AT_COLUMN).setValue(collectedAt);
+}
+
+// timeLine シートの row 行目に，作ったシフトを送った日時を記録する
+export function recordShiftSentAt(row: number, sentAt: Date): void {
+  getSheet(TIME_LINE_SHEET_NAME).getRange(row, SHIFT_SENT_AT_COLUMN).setValue(sentAt);
 }

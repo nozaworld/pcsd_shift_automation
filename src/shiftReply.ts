@@ -36,16 +36,16 @@ export function dateCellKey(value: unknown): string | null {
   return match ? monthDayKey(Number(match[1]), Number(match[2])) : null;
 }
 
-// 返信に書かれたシフトの欄を，シートに書く値にする．
-// - 時間（「/」区切りを含む）は，空白を除き，区切りを「-」に揃える
-// - ×・✖・x は「x」にする
-// - 空欄は空欄にする
-// - それ以外（「午前のみ」など）は，シフト作成者が読んで判断できるよう，書かれたまま返す
-export function normalizeShiftValue(raw: string): string {
-  const text = raw.trim();
-  if (text === "") {
-    return "";
-  }
+// 再送の返信で，変更前と変更後の値を区切る矢印．例: 「9:45-15:15 → 「×」に変更」
+const CHANGE_ARROW_REGEX = /→|⇒|➡|[-－ー]+[>＞]|[=＝]+[>＞]/;
+// 変更後の値を囲む括弧
+const QUOTE_REGEX = /[「」『』"“”]/g;
+// 変更後の値の後ろに書かれる語．例: 「に変更」「へ変更します。」
+const CHANGE_SUFFIX_REGEX =
+  /[にへ]?変更(?:します|しました|でお願いします|をお願いします)?[。．.]?$/;
+
+// 値を x か時間の形に揃える．どちらの形でもなければ null を返す
+function toShiftValue(text: string): string | null {
   const compact = toHalfWidth(text)
     .replace(/\s+/g, "")
     .replace(/[~～〜ｰー−–—－]/g, "-");
@@ -54,6 +54,34 @@ export function normalizeShiftValue(raw: string): string {
   }
   if (SHIFT_TIMES_REGEX.test(compact)) {
     return compact;
+  }
+  return null;
+}
+
+// 返信に書かれたシフトの欄を，シートに書く値にする．
+// - 時間（「/」区切りを含む）は，空白を除き，区切りを「-」に揃える
+// - ×・✖・x は「x」にする
+// - 空欄は空欄にする
+// - 「元の値 → 新しい値」の形の変更は，最後の矢印より後ろの値を使う
+// - それ以外（「午前のみ」など）は，シフト作成者が読んで判断できるよう，書かれたまま返す
+export function normalizeShiftValue(raw: string): string {
+  const text = raw.trim();
+  if (text === "") {
+    return "";
+  }
+  const value = toShiftValue(text);
+  if (value !== null) {
+    return value;
+  }
+  if (CHANGE_ARROW_REGEX.test(text)) {
+    const changed = (text.split(CHANGE_ARROW_REGEX).pop() ?? "")
+      .replace(QUOTE_REGEX, "")
+      .trim()
+      .replace(CHANGE_SUFFIX_REGEX, "");
+    const changedValue = toShiftValue(changed);
+    if (changedValue !== null) {
+      return changedValue;
+    }
   }
   return text;
 }

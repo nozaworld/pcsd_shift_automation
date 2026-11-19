@@ -49,7 +49,7 @@ function toShiftValue(text: string): string | null {
   const compact = toHalfWidth(text)
     .replace(/\s+/g, "")
     .replace(/[~～〜ｰー−–—－]/g, "-");
-  if (/^[x×✖]$/i.test(compact)) {
+  if (/^[x×✖✕✗✘]$/i.test(compact)) {
     return "x";
   }
   if (SHIFT_TIMES_REGEX.test(compact)) {
@@ -60,7 +60,7 @@ function toShiftValue(text: string): string | null {
 
 // 返信に書かれたシフトの欄を，シートに書く値にする．
 // - 時間（「/」区切りを含む）は，空白を除き，区切りを「-」に揃える
-// - ×・✖・x は「x」にする
+// - ×・✖・✕・✗・✘・x は「x」にする
 // - 空欄は空欄にする
 // - 「元の値 → 新しい値」の形の変更は，最後の矢印より後ろの値を使う
 // - それ以外（「午前のみ」など）は，シフト作成者が読んで判断できるよう，書かれたまま返す

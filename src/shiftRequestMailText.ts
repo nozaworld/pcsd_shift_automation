@@ -40,7 +40,7 @@ export function buildShiftRequestMail(
   // フッターには，曜日と開講授業が一致しない日の注記と，シフトの提出期限を載せる
   let footer = "------------------";
   if (irregularDays.length > 0) {
-    footer += "\nなお，以下のように曜日と開講授業が一致しない日があるのでお気をつけください．\n";
+    footer += "\nなお，以下の日は通常と授業の予定が異なるのでお気をつけください．\n";
     for (const day of irregularDays) {
       footer += `・${day}\n`;
     }

@@ -35,11 +35,13 @@ claspがGASのプロジェクトを読み書きするには，Googleアカウン
 
 どちらかの項目がないか値が空だと，送信の処理は例外を投げ，メールを送らずに止まる．`timeLine`シートの送信者には，設定ではなく，スクリプトを実行しているアカウント（トリガーの持ち主）のアドレスを記録する．
 
+スプレッドシートの操作方法は`src/usage.html`に書いてある．スプレッドシートを開くと「PCSD」メニューが追加され，メニューの「使い方」から`src/usage.html`をサイドバーに表示できる．`src/usage.html`はスプレッドシートを使う人に向けた説明なので，シートの使い方を変えたら`src/usage.html`も更新する．
+
 ## コマンド
 
 | コマンド | 内容 |
 |---|---|
-| `pnpm build` | `src/`を`dist/main.js`にまとめ，`appsscript.json`を`dist/`に複製する |
+| `pnpm build` | `src/`を`dist/main.js`にまとめ，`appsscript.json`と`src/usage.html`を`dist/`に複製する |
 | `pnpm typecheck` | `tsc --noEmit`で型を検査する |
 | `pnpm check` | Biomeで整形・Lint・importの並びを検査する |
 | `pnpm check:fix` | Biomeで整形とimportの並べ替えを行い，直せるLintの指摘を直す |

@@ -35,3 +35,13 @@ export function normalizeCellText(text: string): string {
     previous = current;
   }
 }
+
+// 全角の数字・ｘ・コロン・スラッシュ・括弧を半角にする
+export function toHalfWidth(text: string): string {
+  return text
+    .replace(/[０-９ｘＸ]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0))
+    .replace(/：/g, ":")
+    .replace(/／/g, "/")
+    .replace(/（/g, "(")
+    .replace(/）/g, ")");
+}

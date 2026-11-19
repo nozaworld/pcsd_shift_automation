@@ -1,0 +1,56 @@
+// 作ったシフトの送信：日付名のシートの「シフト」の列を，募集のスレッドへの返信として送る
+
+import { errorMessage } from "../lib/error";
+import { dateSheetName, findShiftColumn, readShiftColumn } from "../sheets/dateSheet";
+import { readSettings } from "../sheets/settings";
+import { getSheet } from "../sheets/sheet";
+import { findLatestSentMail, type LatestSentMail, recordShiftSentAt } from "../sheets/timeLine";
+import { buildShiftScheduleMail } from "./scheduleMailText";
+
+// latest の募集の日付名のシートから「シフト」の列を読み，募集のスレッドへの返信として送る．
+// 送った日時を timeLine シートに記録する．「シフト」の列がなければ例外を投げる
+export function sendShiftSchedule(latest: LatestSentMail): void {
+  const sheet = getSheet(dateSheetName(latest.sentAt));
+  const days = readShiftColumn(sheet);
+  if (days === null) {
+    throw new Error(`シート ${sheet.getName()} に「シフト」の列がありません。`);
+  }
+
+  if (latest.threadId === "") {
+    throw new Error(`timeLine シートの ${latest.row} 行目にスレッドIDがありません。`);
+  }
+  const first = GmailApp.getThreadById(latest.threadId)?.getMessages()[0];
+  if (!first) {
+    throw new Error(`スレッド ${latest.threadId} が見つかりません。`);
+  }
+  const { recipientEmail } = readSettings();
+  // 自分が送ったメールに replyAll したときの宛先は資料に書かれていないので，
+  // reply（To は送ったアカウント自身になる）に宛先のアドレスを Cc で足して送る
+  first.reply(buildShiftScheduleMail(days), { cc: recipientEmail });
+  console.log("シフトを送信しました。");
+  recordShiftSentAt(latest.row, new Date());
+}
+
+// 「PCSD」メニューの「シフトを送る」から呼ぶ．最新の募集のシフトを，その時点の内容で送る
+export function sendShiftScheduleFromMenu(): void {
+  const ui = SpreadsheetApp.getUi();
+  try {
+    const latest = findLatestSentMail();
+    const sheet = getSheet(dateSheetName(latest.sentAt));
+    if (findShiftColumn(sheet) === null) {
+      ui.alert(`シート ${sheet.getName()} に「シフト」の列がないので，送りません。`);
+      return;
+    }
+    if (latest.shiftSentAt) {
+      const answer = ui.alert(
+        "シフトはもう送っています。もう一度送りますか？",
+        ui.ButtonSet.YES_NO,
+      );
+      if (answer !== ui.Button.YES) return;
+    }
+    sendShiftSchedule(latest);
+    ui.alert(`シート ${sheet.getName()} のシフトを送りました。`);
+  } catch (e) {
+    ui.alert(`シフトを送れませんでした: ${errorMessage(e)}`);
+  }
+}

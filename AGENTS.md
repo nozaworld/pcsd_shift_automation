@@ -16,7 +16,7 @@ PCSDのメールを自動で送信するGoogle Apps Script（GAS）のリポジ�
 .github/          PR・issueテンプレート，ラベル定義，Actions（pr-checks・code-checks）
 .claude/          Claude Codeの権限設定（settings.json），共有のskill（skills/）
 scripts/          規約の検査，GitHubの設定のシェルスクリプト
-src/              GASのコード（入口はsrc/main.ts）
+src/              GASのコード（入口はsrc/main.ts，フォルダの役割はsrc/README.md）
 appsscript.json   GASのマニフェスト（ビルド時にdist/へ複製する）
 rollup.config.mjs src/からdist/を作るビルドの設定
 lefthook.yml      commit・push前に動かす検査

@@ -1,8 +1,8 @@
 // 名古屋大学多元数理の学年暦から，授業の予定が通常と異なる平日の注記を取得する．
 // 注記はメールの補足なので，取得や解析に失敗してもログに残すだけにし，メールは注記なしで送る
 
-import { fiscalYearOf } from "./date";
-import { errorMessage } from "./error";
+import { fiscalYearOf } from "../lib/date";
+import { errorMessage } from "../lib/error";
 import { buildLectureNotes, type CalendarDay, parseLectureCalendar } from "./lectureCalendarPage";
 
 // start の0時から end の終わりまでの平日について，注記を日付順に返す．

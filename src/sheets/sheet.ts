@@ -1,6 +1,6 @@
 // スプレッドシートの共通処理
 
-import { errorMessage } from "./error";
+import { errorMessage } from "../lib/error";
 
 // 名前が sheetName のシートを返す．シートがなければ例外を投げる
 export function getSheet(sheetName: string): GoogleAppsScript.Spreadsheet.Sheet {

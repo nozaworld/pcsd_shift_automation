@@ -1,7 +1,7 @@
 // 生協のページから南部購買（ＰＣサポート）の営業予定を取得する
 
-import { formatDate } from "./date";
-import { errorMessage } from "./error";
+import { formatDate } from "../lib/date";
+import { errorMessage } from "../lib/error";
 import { hoursToShiftInfo, parseLegend } from "./shopHours";
 
 const SHOP_SCHEDULE_URL_BASE = "https://www.nucoop.jp/shop/schedule_";

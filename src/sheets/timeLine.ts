@@ -2,7 +2,6 @@
 // 列は B: 件名，C: 送信者，D: 宛先，E: 送信日時，F: スレッドID，
 // G: 返信の集計で最後に書き込んだ返信の受信日時，H: 作ったシフトを送った日時 で，1行目は見出しとする
 
-import { formatDate } from "./date";
 import { getSheet } from "./sheet";
 
 const TIME_LINE_SHEET_NAME = "timeLine";
@@ -31,11 +30,6 @@ export type LatestSentMail = {
   // 作ったシフトを送った日時．まだ送っていなければ null
   shiftSentAt: Date | null;
 };
-
-// 送信日時から，日付名のシート（日付と営業時間，各メンバーのシフトを書くシート）の名前を返す
-export function sentSheetName(sentAt: Date): string {
-  return formatDate(sentAt, "yyyy/MM/dd");
-}
 
 // timeLine シートの最終行の次に，送ったメールを1行記録する．
 // 送信日時は Date のまま書き，シートでも日時として扱えるようにする

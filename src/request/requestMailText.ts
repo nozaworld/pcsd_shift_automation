@@ -1,7 +1,8 @@
 // シフト提出依頼メールの件名と本文を組み立てる．
 // GAS の機能を使わないので，手元の Node.js でも動作を確かめられる
 
-import { formatMonthDayWithWeekday } from "./date";
+import { formatMonthDayWithWeekday } from "../lib/date";
+import { buildMailBody } from "../lib/mailBody";
 
 // メールに載せる1日分の営業予定
 export type ShiftDay = {
@@ -20,9 +21,6 @@ export function hasWorkDay(shiftDays: ShiftDay[]): boolean {
   return shiftDays.some(({ shiftInfo }) => shiftInfo !== CLOSED);
 }
 
-// 1週目の何日分のあとに空行を入れるか
-const DAYS_IN_FIRST_WEEK = 5;
-
 // シフト提出依頼メールの件名と本文を返す．
 // shiftDays は対象の平日を日付順に並べたもの，irregularDays はイレギュラー日の説明，deadline は提出期限の日
 export function buildShiftRequestMail(
@@ -37,29 +35,22 @@ export function buildShiftRequestMail(
   }
   const period = `${formatMonthDayWithWeekday(first.date)}~${formatMonthDayWithWeekday(last.date)}`;
 
-  const header = `PCサポートデスクの皆様\n\nいつもお世話になっております．\n\n${period}の営業時間をお送りします．\n-----------------\n`;
+  const lines = shiftDays.map(
+    ({ date, shiftInfo }) => `${formatMonthDayWithWeekday(date)} ${shiftInfo}`,
+  );
 
-  let schedule = "";
-  shiftDays.forEach(({ date, shiftInfo }, index) => {
-    schedule += `${formatMonthDayWithWeekday(date)} ${shiftInfo}\n`;
-    if (index === DAYS_IN_FIRST_WEEK - 1) {
-      schedule += "\n";
-    }
-  });
-
-  // フッターには，曜日と開講授業が一致しない日の注記と，シフトの提出期限を載せる
-  let footer = "------------------";
+  // 閉じの破線の後に，曜日と開講授業が一致しない日の注記と，シフトの提出期限を載せる
+  let notes = "";
   if (irregularDays.length > 0) {
-    footer += "\nなお，以下の日は通常と授業の予定が異なるのでお気をつけください．\n";
+    notes += "\nなお，以下の日は通常と授業の予定が異なるのでお気をつけください．\n";
     for (const day of irregularDays) {
-      footer += `・${day}\n`;
+      notes += `・${day}\n`;
     }
   }
-  footer += `\n${formatMonthDayWithWeekday(deadline)}10:00までにシフトの提出をお願いします．`;
-  footer += "\n\nよろしくお願いいたします．";
+  notes += `\n${formatMonthDayWithWeekday(deadline)}10:00までにシフトの提出をお願いします．`;
 
   return {
     subject: `【PCサポートデスク】${period}の予定について`,
-    body: header + schedule + footer,
+    body: buildMailBody(`${period}の営業時間をお送りします．`, lines, notes),
   };
 }

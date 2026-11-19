@@ -117,11 +117,11 @@ export function parseAddress(from: string): string {
   return (from.match(/<([^>]+)>/)?.[1] ?? from).trim().toLowerCase();
 }
 
-// 返信の受付の終わり（送信の日の直後の月曜日の12:00）を返す
+// 返信の受付の終わり（送信の日の直後の月曜日の9:00）を返す
 export function replyDeadline(sentAt: Date): Date {
   const nextDay = addDays(sentAt, 1);
   nextDay.setHours(0, 0, 0, 0);
   const deadline = mondayOnOrAfter(nextDay);
-  deadline.setHours(12, 0, 0, 0);
+  deadline.setHours(9, 0, 0, 0);
   return deadline;
 }

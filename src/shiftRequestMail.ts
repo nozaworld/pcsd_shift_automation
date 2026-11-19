@@ -1,13 +1,6 @@
 // シフト提出依頼メール：翌週月曜日から平日10日分の営業時間を送り，シフトの提出を依頼する
 
-import {
-  addDays,
-  formatDate,
-  formatMonthDayWithWeekday,
-  isSendWeek,
-  isWeekend,
-  mondayOnOrAfter,
-} from "./date";
+import { addDays, formatMonthDayWithWeekday, isSendWeek, isWeekend, mondayOnOrAfter } from "./date";
 import { errorMessage } from "./error";
 import { normalizeCellText } from "./format";
 import { fetchIrregularLectureDays } from "./lectureCalendar";
@@ -15,7 +8,7 @@ import { readSettings } from "./settings";
 import { createSheet, writeColumn } from "./sheet";
 import { buildShiftRequestMail, hasWorkDay, type ShiftDay } from "./shiftRequestMailText";
 import { fetchShopSchedule, NO_SCHEDULE_INFO, scheduleKey } from "./shopSchedule";
-import { recordSentMail } from "./timeLine";
+import { recordSentMail, sentSheetName } from "./timeLine";
 
 // メールに載せる営業日の数
 const SHIFT_DAY_COUNT = 10;
@@ -53,8 +46,7 @@ export function sendShiftRequestEmail(): void {
   // 設定値が足りなければ，ここで例外を投げてメールを送らずに止まる
   const { recipientEmail, autoSend } = readSettings();
 
-  const today = new Date();
-  const baseDate = addDays(today, BASE_DATE_OFFSET_DAYS);
+  const baseDate = addDays(new Date(), BASE_DATE_OFFSET_DAYS);
 
   if (!isSendWeek(baseDate)) {
     console.log("今週はシフト提出依頼メール送信の週ではありません。スキップします。");
@@ -88,24 +80,24 @@ export function sendShiftRequestEmail(): void {
   );
 
   try {
-    GmailApp.sendEmail(recipientEmail, subject, body);
+    // 下書きを作ってから送ると，送ったメールが返るので，検索せずにスレッドIDを取れる．
+    // 送った直後に検索すると，メールがまだ検索結果に出ず，スレッドIDが空になることがある
+    const message = GmailApp.createDraft(recipientEmail, subject, body).send();
     console.log("シフト提出依頼メールを送信しました。");
-
-    // 送ったメールのスレッドを検索して threadId を取得する
-    const threads = GmailApp.search(`subject:"${subject}" to:${recipientEmail}`, 0, 1);
+    // GAS の型定義では getDate() が GAS 独自の Date 型なので，標準の Date に直す
+    const sentAt = new Date(message.getDate().getTime());
 
     recordSentMail({
       subject,
       // 送信者には，スクリプトを実行しているアカウント（トリガーの持ち主）を記録する
       sender: Session.getEffectiveUser().getEmail(),
       recipient: recipientEmail,
-      // 送信日時には，元のコードと同じく実際の日時の7日後を記録する．
-      // 日付名のシートの名前（実際の日付）と食い違うので，返信を集計する処理の移植と一緒に直す
-      sentAt: addDays(new Date(), BASE_DATE_OFFSET_DAYS),
-      threadId: threads[0]?.getId() ?? "",
+      sentAt,
+      threadId: message.getThread().getId(),
     });
 
-    writeShiftSheet(formatDate(today, "yyyy/MM/dd"), shiftDays);
+    // 返信を集計する処理は，送信日時の日付からこのシートの名前を求めるので，同じ日付を使う
+    writeShiftSheet(sentSheetName(sentAt), shiftDays);
   } catch (e) {
     console.error(`メールの送信または記録に失敗しました: ${errorMessage(e)}`);
   }

@@ -29,6 +29,22 @@ const copyManifest = () => ({
   },
 });
 
+// スプレッドシートのサイドバーに表示する使い方（src/usage.html）を dist/ に複製する．
+// clasp push は dist/ の .html を GAS の HTML ファイル（usage）として送る
+const copyUsage = () => ({
+  name: "copy-usage",
+  buildStart() {
+    this.addWatchFile("src/usage.html");
+  },
+  generateBundle() {
+    this.emitFile({
+      type: "asset",
+      fileName: "usage.html",
+      source: readFileSync("src/usage.html", "utf8"),
+    });
+  },
+});
+
 export default {
   input: "src/main.ts",
   output: {
@@ -40,5 +56,6 @@ export default {
     esbuild({ target: "es2019", charset: "utf8" }),
     stripExports(),
     copyManifest(),
+    copyUsage(),
   ],
 };

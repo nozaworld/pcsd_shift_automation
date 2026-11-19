@@ -1,6 +1,7 @@
 // 生協のページから南部購買（ＰＣサポート）の営業予定を取得する
 
 import { errorMessage } from "./format";
+import { hoursToShiftInfo, parseLegend } from "./shopHours";
 
 const SHOP_SCHEDULE_URL_BASE = "https://www.nucoop.jp/shop/schedule_";
 
@@ -11,7 +12,11 @@ const SHOP_TABLE_REGEX =
 // 表の各日の「日付の数字」と直後の記号（◎○△×）を取り出す正規表現
 const DAY_REGEX = /<span class="num">(\d+)<\/span>(.)/g;
 
-// shiftDates を含む月の営業予定のページを取得し，日付（yyyyMMdd）から記号への対応を返す．
+// ページに営業予定がない日に書く文字列
+export const NO_SCHEDULE_INFO = "休業 (スケジュール情報なし)";
+
+// shiftDates を含む月の営業予定のページを取得し，日付（yyyyMMdd）からシフトの時間への対応を返す．
+// シフトの時間は，その月のページの凡例に書かれた営業時間から求める．凡例にない記号の日は「エラー」にする．
 // 取得や解析に失敗した月は，ログを出して飛ばす
 export function fetchShopSchedule(shiftDates: Date[]): Record<string, string> {
   const allScheduleData: Record<string, string> = {};
@@ -32,6 +37,8 @@ export function fetchShopSchedule(shiftDates: Date[]): Record<string, string> {
         continue;
       }
       const tableHtml = shopTableMatch[0];
+      // 凡例は月ごとに変わりうるので，月ごとに読む
+      const legend = parseLegend(tableHtml);
 
       const year = Number.parseInt(monthStr.substring(0, 4), 10);
       const month = Number.parseInt(monthStr.substring(4, 6), 10);
@@ -44,7 +51,8 @@ export function fetchShopSchedule(shiftDates: Date[]): Record<string, string> {
           Session.getScriptTimeZone(),
           "yyyyMMdd",
         );
-        allScheduleData[dateKey] = symbol;
+        const hours = legend[symbol];
+        allScheduleData[dateKey] = hours === undefined ? "エラー" : hoursToShiftInfo(hours);
       }
     } catch (e) {
       console.error(`URL: ${url} の取得または解析に失敗しました: ${errorMessage(e)}`);
@@ -52,23 +60,4 @@ export function fetchShopSchedule(shiftDates: Date[]): Record<string, string> {
   }
 
   return allScheduleData;
-}
-
-// 営業予定の記号を，メールに書く営業時間に変換する．symbol が undefined なら予定がない日として扱う
-export function toShiftInfo(symbol: string | undefined): string {
-  if (symbol === undefined) {
-    return "休業 (スケジュール情報なし)";
-  }
-  switch (symbol) {
-    case "◎":
-      return "9:45-15:15";
-    case "○":
-      return "10:45-15:15";
-    case "△":
-      return "9:45-15:15";
-    case "×":
-      return "休業";
-    default:
-      return "エラー";
-  }
 }

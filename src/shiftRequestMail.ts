@@ -4,7 +4,7 @@ import { getIrregularScheduleForWeek } from "./calendar";
 import { getSettings } from "./config";
 import { isPassedTwoWeekCycle, offsetDate } from "./date";
 import { errorMessage, timeFormatter } from "./format";
-import { fetchShopSchedule, toShiftInfo } from "./schedule";
+import { fetchShopSchedule, NO_SCHEDULE_INFO } from "./schedule";
 import { makeNewSheet, sendMailTimeStamp, setValuesToColumn } from "./sheet";
 
 // メールに載せる営業日の数
@@ -88,7 +88,7 @@ export function sendShiftRequestEmail(): void {
   shiftDates.forEach((date, index) => {
     const dateStrFormatted = formatShiftDate(date);
     const dateKey = Utilities.formatDate(date, Session.getScriptTimeZone(), "yyyyMMdd");
-    const shiftInfo = toShiftInfo(allScheduleData[dateKey]);
+    const shiftInfo = allScheduleData[dateKey] ?? NO_SCHEDULE_INFO;
 
     bodyContent += `${dateStrFormatted} ${shiftInfo}\n`;
     dayList.push(dateStrFormatted);

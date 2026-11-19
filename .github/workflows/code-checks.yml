@@ -1,0 +1,40 @@
+# TypeScriptコードの検査（ロックファイルの整合・Biome・型検査・ビルド）．
+# mainのruleset（scripts/setup-github-repo.sh）がこのjob（code-checks）のpassをmergeの条件にしている．
+name: code-checks
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: code-checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  code-checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      # pnpmのバージョンはpackage.jsonのpackageManagerに従う
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: pnpm
+      # --frozen-lockfileにより，pnpm-lock.yamlがpackage.jsonと一致しなければ失敗する
+      - name: 依存を入れる
+        run: pnpm install --frozen-lockfile
+      - name: Biome（整形・Lint・importの並び）
+        run: pnpm exec biome ci .
+      - name: 型検査
+        run: pnpm typecheck
+      - name: ビルド
+        run: pnpm build

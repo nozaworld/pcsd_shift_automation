@@ -1,0 +1,50 @@
+# PRの規約検査．mainのruleset（scripts/setup-github-repo.sh）がこのjob（pr-checks）のpassをmergeの条件にしている．
+# job名を変えるときはscripts/setup-github-repo.shのREQUIRED_CHECKSも合わせて変える．
+name: pr-checks
+
+on:
+  pull_request:
+    # editedを含めて，PRタイトルの修正だけでも再検査する
+    types: [opened, edited, synchronize, reopened]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-checks-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  pr-checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # PR側で検査スクリプトを書き換えても検査を通せないよう，規約の検査はbase側のスクリプトで行う
+      - name: baseをcheckout
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: base
+          persist-credentials: false
+      - name: PRをcheckout
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          path: head
+          persist-credentials: false
+      - name: 検査に使うスクリプトを選ぶ
+        run: |
+          # baseに検査スクリプトが無いのは，それを初めて追加するPRのときだけ．その場合に限りPR側を使う
+          if [ -f base/scripts/check-commit-msg.sh ]; then
+            echo "CHECKER_DIR=base/scripts" >> "$GITHUB_ENV"
+          else
+            echo "::warning::baseに検査スクリプトが無いため，PR側のスクリプトで検査します"
+            echo "CHECKER_DIR=head/scripts" >> "$GITHUB_ENV"
+          fi
+      - name: PRタイトルを検査（squash mergeでmainのcommit件名になる）
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: bash "$CHECKER_DIR/check-commit-msg.sh" --subject "$PR_TITLE"
+      - name: ブランチ名を検査
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+        run: bash "$CHECKER_DIR/check-branch-name.sh" "$HEAD_REF"

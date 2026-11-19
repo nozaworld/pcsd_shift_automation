@@ -2,7 +2,11 @@
 
 // スプレッドシートを開いたときに GAS が呼ぶ（シンプルトリガー）．「PCSD」メニューを足す
 export function onOpen(): void {
-  SpreadsheetApp.getUi().createMenu("PCSD").addItem("使い方", "showUsage").addToUi();
+  SpreadsheetApp.getUi()
+    .createMenu("PCSD")
+    .addItem("使い方", "showUsage")
+    .addItem("シフトを送る", "sendShiftScheduleFromMenu")
+    .addToUi();
 }
 
 // 使い方（usage.html）をサイドバーに表示する

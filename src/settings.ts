@@ -36,6 +36,20 @@ function requireValue(table: Map<string, unknown>, name: string): unknown {
   return value;
 }
 
+// setting シートの「シフト自動送信」を読む．作ったシフトを自動で送るなら true を返す．
+// 項目がないか値が空なら，シフトを送らないよう false を返してログに残す．
+// シフト提出依頼メールの送信を止めないよう，readSettings とは別に読む
+export function readShiftAutoSend(): boolean {
+  const value = readSettingTable().get("シフト自動送信");
+  if (value === undefined || value === null || String(value).trim() === "") {
+    console.warn(
+      `${SETTING_SHEET_NAME} シートの「シフト自動送信」が設定されていないので，シフトを送りません。`,
+    );
+    return false;
+  }
+  return value === true;
+}
+
 // setting シートから設定値を読む．足りない項目があれば例外を投げる
 export function readSettings(): Settings {
   const table = readSettingTable();

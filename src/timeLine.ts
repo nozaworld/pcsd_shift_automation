@@ -1,0 +1,76 @@
+// timeLine シート（送ったメールの記録）の読み書き．
+// 列は B: 件名，C: 送信者，D: 宛先，E: 送信日時，F: スレッドID，
+// G: 返信の集計で最後に書き込んだ返信の受信日時 で，1行目は見出しとする
+
+import { formatDate } from "./date";
+import { getSheet } from "./sheet";
+
+const TIME_LINE_SHEET_NAME = "timeLine";
+const SENT_AT_COLUMN = 5;
+const THREAD_ID_COLUMN = 6;
+const COLLECTED_AT_COLUMN = 7;
+
+// timeLine シートに記録する1通のメール
+export type SentMail = {
+  subject: string;
+  sender: string;
+  recipient: string;
+  sentAt: Date;
+  threadId: string;
+};
+
+// timeLine シートに記録された最新の送信
+export type LatestSentMail = {
+  // timeLine シートの行番号
+  row: number;
+  sentAt: Date;
+  threadId: string;
+  // 最後に書き込んだ返信の受信日時．まだ書き込んでいなければ null
+  collectedAt: Date | null;
+};
+
+// 送信日時から，日付名のシート（日付と営業時間，各メンバーのシフトを書くシート）の名前を返す
+export function sentSheetName(sentAt: Date): string {
+  return formatDate(sentAt, "yyyy/MM/dd");
+}
+
+// timeLine シートの最終行の次に，送ったメールを1行記録する．
+// 送信日時は Date のまま書き，シートでも日時として扱えるようにする
+export function recordSentMail(mail: SentMail): void {
+  const sheet = getSheet(TIME_LINE_SHEET_NAME);
+  const row = sheet.getLastRow() + 1;
+  sheet
+    .getRange(row, 2, 1, 5)
+    .setValues([[mail.subject, mail.sender, mail.recipient, mail.sentAt, mail.threadId]]);
+  console.log("メールの送信を timeLine シートに記録しました");
+}
+
+// timeLine シートから送信日時が最も新しい送信を返す．記録がなければ例外を投げる
+export function findLatestSentMail(): LatestSentMail {
+  const data = getSheet(TIME_LINE_SHEET_NAME).getDataRange().getValues();
+
+  let latest: LatestSentMail | null = null;
+  // 1行目は見出しなので2行目から調べる
+  data.forEach((row, index) => {
+    if (index === 0) return;
+    const sentAt: unknown = row[SENT_AT_COLUMN - 1];
+    if (sentAt instanceof Date && (!latest || sentAt > latest.sentAt)) {
+      const collectedAt: unknown = row[COLLECTED_AT_COLUMN - 1];
+      latest = {
+        row: index + 1,
+        sentAt,
+        threadId: String(row[THREAD_ID_COLUMN - 1] ?? ""),
+        collectedAt: collectedAt instanceof Date ? collectedAt : null,
+      };
+    }
+  });
+  if (!latest) {
+    throw new Error("timeLine シートに送信日時の記録がありません。");
+  }
+  return latest;
+}
+
+// timeLine シートの row 行目に，最後に書き込んだ返信の受信日時を記録する
+export function recordCollectedAt(row: number, collectedAt: Date): void {
+  getSheet(TIME_LINE_SHEET_NAME).getRange(row, COLLECTED_AT_COLUMN).setValue(collectedAt);
+}

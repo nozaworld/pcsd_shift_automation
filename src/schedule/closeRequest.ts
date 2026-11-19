@@ -29,6 +29,7 @@ function writeShiftPlan(sheet: GoogleAppsScript.Spreadsheet.Sheet): void {
     // 苗字が分からない人は，アドレスで書く
     name: name !== "" ? name : address,
     isTrainee: roster.get(address)?.isTrainee ?? false,
+    isFirstYear: roster.get(address)?.isFirstYear ?? false,
   }));
 
   const days: PlanDay[] = rows.map((row) => {

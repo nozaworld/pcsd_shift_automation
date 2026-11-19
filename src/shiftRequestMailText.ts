@@ -10,6 +10,16 @@ export type ShiftDay = {
   shiftInfo: string;
 };
 
+// 営業予定の凡例で休業を表す文字列
+const CLOSED = "休業";
+
+// shiftDays に出勤日が1日でもあれば true を返す．
+// すべての日が「休業」のときだけ false を返す．営業予定を取得できなかった日（情報なし）や
+// 「エラー」の日は，出勤日の可能性があるので出勤日として扱う
+export function hasWorkDay(shiftDays: ShiftDay[]): boolean {
+  return shiftDays.some(({ shiftInfo }) => shiftInfo !== CLOSED);
+}
+
 // 1週目の何日分のあとに空行を入れるか
 const DAYS_IN_FIRST_WEEK = 5;
 

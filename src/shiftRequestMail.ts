@@ -13,7 +13,7 @@ import { normalizeCellText } from "./format";
 import { fetchIrregularLectureDays } from "./lectureCalendar";
 import { readSettings } from "./settings";
 import { createSheet, writeColumn } from "./sheet";
-import { buildShiftRequestMail, type ShiftDay } from "./shiftRequestMailText";
+import { buildShiftRequestMail, hasWorkDay, type ShiftDay } from "./shiftRequestMailText";
 import { fetchShopSchedule, NO_SCHEDULE_INFO, scheduleKey } from "./shopSchedule";
 import { recordSentMail } from "./timeLine";
 
@@ -72,6 +72,10 @@ export function sendShiftRequestEmail(): void {
     date,
     shiftInfo: schedule[scheduleKey(date)] ?? NO_SCHEDULE_INFO,
   }));
+  if (!hasWorkDay(shiftDays)) {
+    console.log("出勤日がないため送信しません。");
+    return;
+  }
 
   const firstDate = dates[0];
   const lastDate = dates[dates.length - 1];

@@ -1,0 +1,17 @@
+# エディタの基本の設定（https://editorconfig.org/）．
+# 整形の規則の正本は biome.json であり，Biome はこのファイルを読まない（formatter.useEditorconfig は既定の false）．
+# 1行の長さと字下げは biome.json と同じ値にそろえる
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+indent_style = space
+indent_size = 2
+max_line_length = 100
+
+# Markdown は行末の空白2つで改行を表すことがあるので，行末の空白を残す
+[*.md]
+trim_trailing_whitespace = false

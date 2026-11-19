@@ -20,6 +20,7 @@ src/              GASのコード（入口はsrc/main.ts）
 appsscript.json   GASのマニフェスト（ビルド時にdist/へ複製する）
 rollup.config.mjs src/からdist/を作るビルドの設定
 lefthook.yml      commit・push前に動かす検査
+.editorconfig     エディタの基本の設定（整形の規則の正本はbiome.json）
 ```
 
 README.mdには，実行の手順，注意点，理由，確かめた結果など，コードから読み取れない内容だけを書く．各ファイルの処理の詳細は書かない．フォルダを足したり役割を変えたりしたら，該当するREADME.md（全体の構成に関わるならリポジトリ直下のREADME.mdも）を更新する．

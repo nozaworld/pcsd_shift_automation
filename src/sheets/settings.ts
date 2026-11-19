@@ -10,7 +10,7 @@ const SETTING_SHEET_NAME = "setting";
 export type Settings = {
   // シフト提出依頼メールの宛先
   recipientEmail: string;
-  // 自動送信のオン・オフ（チェックボックス）
+  // シフト提出依頼メールの自動送信のオン・オフ（「シフト依頼自動送信」のチェックボックス）．
   autoSend: boolean;
 };
 
@@ -56,6 +56,6 @@ export function readSettings(): Settings {
   return {
     recipientEmail: String(requireValue(table, "宛先")).trim(),
     // チェックボックスはチェックが入っていると true になる
-    autoSend: requireValue(table, "自動送信") === true,
+    autoSend: requireValue(table, "シフト依頼自動送信") === true,
   };
 }

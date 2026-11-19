@@ -11,11 +11,13 @@ const TRAINEE_HEADER = "研修生";
 
 export type MemberInfo = { name: string; isTrainee: boolean };
 
-// 小文字にしたメールアドレスから，苗字と研修生かどうかへの対応を返す
-export function readMembers(): Map<string, MemberInfo> {
+// 小文字にしたメールアドレスから，苗字と研修生かどうかへの対応を返す．
+// warnWithoutTraineeColumn が true なら，「研修生」の列がないときにログへ警告を出す．
+// 苗字だけを使う返信の集計は毎時動くので，警告を出さない
+export function readMembers({ warnWithoutTraineeColumn = false } = {}): Map<string, MemberInfo> {
   const [header = [], ...rows] = getSheet(MEMBER_SHEET_NAME).getDataRange().getValues();
   const traineeIndex = header.findIndex((cell) => String(cell).trim() === TRAINEE_HEADER);
-  if (traineeIndex === -1) {
+  if (traineeIndex === -1 && warnWithoutTraineeColumn) {
     console.warn(
       `${MEMBER_SHEET_NAME} シートに「${TRAINEE_HEADER}」の列がないので，全員を経験者とします。`,
     );

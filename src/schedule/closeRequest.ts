@@ -22,7 +22,7 @@ import { sendShiftSchedule } from "./scheduleMail";
 function writeShiftPlan(sheet: GoogleAppsScript.Spreadsheet.Sheet): void {
   const { members: columns, days: rows } = readDateSheet(sheet);
 
-  const roster = readMembers();
+  const roster = readMembers({ warnWithoutTraineeColumn: true });
   const members: Member[] = columns.map(({ column, name, address }) => ({
     id: column,
     // 苗字が分からない人は，アドレスで書く

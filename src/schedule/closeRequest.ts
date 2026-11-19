@@ -7,6 +7,7 @@ import { writeRepliesUntil } from "../reply/collector";
 import { replyDeadline } from "../reply/replyText";
 import {
   dateSheetName,
+  deleteExpiredDateSheets,
   findShiftColumn,
   readDateSheet,
   writeShiftColumn,
@@ -28,6 +29,7 @@ function writeShiftPlan(sheet: GoogleAppsScript.Spreadsheet.Sheet): void {
     // 苗字が分からない人は，アドレスで書く．
     name: name !== "" ? name : address,
     isTrainee: roster.get(address)?.isTrainee ?? false,
+    isFirstYear: roster.get(address)?.isFirstYear ?? false,
   }));
 
   const days: PlanDay[] = rows.map((row) => {
@@ -66,11 +68,12 @@ export function closeShiftRequest(): void {
   // 「シフト自動送信」にチェックがあり，まだ送っていなければ，作ったシフトをそのまま送る．
   if (!readShiftAutoSend()) {
     console.log("シフト自動送信がオフなので，シフトは送りません。");
-    return;
-  }
-  if (latest.shiftSentAt) {
+  } else if (latest.shiftSentAt) {
     console.log("この募集のシフトはもう送っているので，送りません。");
-    return;
+  } else {
+    sendShiftSchedule(latest);
   }
-  sendShiftSchedule(latest);
+
+  // シートが増え続けないよう，4か月より古い日付名のシートを削除する．今の募集のシートは残す．
+  deleteExpiredDateSheets(now, sheet.getName());
 }

@@ -5,6 +5,7 @@
 // - 3行目以降: A 列が日付（例: 「12/7(月)」），B 列が営業時間，メンバーの列が各人の提出，シフトの列がシフト．
 
 import { formatDate, formatMonthDayWithWeekday, monthDayKeyOf } from "../lib/date";
+import { errorMessage } from "../lib/error";
 import { normalizeCellText } from "../lib/format";
 import { createSheet, writeColumn } from "./sheet";
 
@@ -149,4 +150,52 @@ export function readShiftColumn(sheet: Sheet): { label: string; shift: string }[
     label: dayLabel(label),
     shift: String(shifts[i]?.[0] ?? "").trim(),
   }));
+}
+
+// 日付名のシートを残す期間（月）．これより古い日付名のシートは削除する．
+const RETENTION_MONTHS = 4;
+// 日付名のシートの名前．例: 「2026/11/19」．
+const DATE_SHEET_NAME_REGEX = /^(\d{4})\/(\d{2})\/(\d{2})$/;
+
+// 日付名のシートの名前から，その日の0:00を返す．日付名のシートの名前でなければ null を返す．
+export function dateOfDateSheetName(name: string): Date | null {
+  const match = name.match(DATE_SHEET_NAME_REGEX);
+  if (!match) return null;
+  const [, year = "", month = "", day = ""] = match;
+  return new Date(Number(year), Number(month) - 1, Number(day));
+}
+
+// names のうち，日付が now の4か月前の日より前の日付名のシートの名前を返す．
+// keepName（最新の募集のシート）は，古くても返さない．
+export function expiredDateSheetNames(names: string[], now: Date, keepName: string): string[] {
+  const cutoff = new Date(now.getFullYear(), now.getMonth() - RETENTION_MONTHS, now.getDate());
+  return names.filter((name) => {
+    if (name === keepName) return false;
+    const date = dateOfDateSheetName(name);
+    return date !== null && date < cutoff;
+  });
+}
+
+// 4か月より古い日付名のシートを削除する．keepName（最新の募集のシート）は削除しない．
+// 削除に失敗したシートはログに残して飛ばす．
+export function deleteExpiredDateSheets(now: Date, keepName: string): void {
+  const spreadsheet = SpreadsheetApp.getActiveSpreadsheet();
+  const sheets = spreadsheet.getSheets();
+  const expired = new Set(
+    expiredDateSheetNames(
+      sheets.map((sheet) => sheet.getName()),
+      now,
+      keepName,
+    ),
+  );
+  for (const sheet of sheets) {
+    const name = sheet.getName();
+    if (!expired.has(name)) continue;
+    try {
+      spreadsheet.deleteSheet(sheet);
+      console.log(`古い日付名のシート ${name} を削除しました。`);
+    } catch (e) {
+      console.error(`日付名のシート ${name} を削除できませんでした: ${errorMessage(e)}`);
+    }
+  }
 }

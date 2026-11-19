@@ -8,6 +8,8 @@ export type Member = {
   id: number;
   name: string;
   isTrainee: boolean;
+  // 1年生なら true．研修生と同じ時間に入る経験者には，1年生を選ばない．
+  isFirstYear: boolean;
 };
 
 // 1日分の入力．
@@ -131,6 +133,7 @@ function formatAssignments(assignments: Assignment[], names: Map<number, string>
 export function planShifts(members: Member[], days: PlanDay[]): string[] {
   const names = new Map(members.map((m) => [m.id, m.name]));
   const trainees = new Set(members.filter((m) => m.isTrainee).map((m) => m.id));
+  const firstYears = new Set(members.filter((m) => m.isFirstYear).map((m) => m.id));
   const totals = new Map<number, number>();
 
   return days.map((day) => {
@@ -166,11 +169,13 @@ export function planShifts(members: Member[], days: PlanDay[]): string[] {
     }
     if (staff.length === 0) return "なし";
 
-    // 研修生は，経験者のいる時間の中だけに入れる．
+    // 研修生は，1年生でない経験者のいる時間の中だけに入れる．
+    // 1年生の経験者しかいない時間には，研修生を入れない．
     const training: Assignment[] = [];
     for (const range of ranges) {
       const staffed = staff
         .filter((a) => a.start >= range.start && a.end <= range.end)
+        .filter((a) => !firstYears.has(a.memberId))
         .map(({ start, end }) => ({ start, end }));
       const merged = mergeRanges(staffed);
       const assignments = assignRange(

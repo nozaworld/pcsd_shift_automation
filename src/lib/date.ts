@@ -1,5 +1,7 @@
 // 日付の計算と書式化
 
+import { toHalfWidth } from "./format";
+
 const WEEKDAYS_JA = ["日", "月", "火", "水", "木", "金", "土"];
 
 // 2週間に1回の送信周期の起点．この日を含む週から数えて偶数週目に送信する
@@ -52,4 +54,19 @@ export function isSendWeek(date: Date): boolean {
   console.log(`送信する週か（偶数週か）: ${result}`);
 
   return result;
+}
+
+// 月と日から，日付を引くときのキー（例: 「12/7」）を返す
+export function monthDayKey(month: number, day: number): string {
+  return `${month}/${day}`;
+}
+
+// 日付の表記（例: 「12/7(月)」）から，日付を引くときのキーを返す．
+// シートが日付として扱った値（Date）も受け付ける．日付でない値なら null を返す
+export function monthDayKeyOf(value: unknown): string | null {
+  if (value instanceof Date) {
+    return monthDayKey(value.getMonth() + 1, value.getDate());
+  }
+  const match = toHalfWidth(String(value ?? "")).match(/^\s*(\d{1,2})\/(\d{1,2})/);
+  return match ? monthDayKey(Number(match[1]), Number(match[2])) : null;
 }

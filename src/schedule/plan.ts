@@ -1,8 +1,7 @@
 // シフトの割り当て：営業時間と各メンバーの提出から，日ごとのシフトを決める．
 // GAS の機能を使わないので，手元の Node.js でも動作を確かめられる
 
-// 時刻は0:00からの分で表す
-export type TimeRange = { start: number; end: number };
+import { formatTime, parseTimeRanges, type TimeRange } from "../lib/timeRange";
 
 export type Member = {
   // メンバーを区別する番号（日付名のシートの列など）
@@ -32,27 +31,6 @@ const NORMAL_END = 15 * 60 + 15;
 // 1つの時間帯の割り当てで比べる候補の人数の上限．人数が多いと計算が増えるので，
 // 割り当てた時間が少ない順にこの人数までを候補にする
 const MAX_CANDIDATES = 12;
-
-const TIME_RANGE_REGEX = /^(\d{1,2}):(\d{2})-(\d{1,2}):(\d{2})$/;
-
-// 「9:45-12:00/13:00-15:15」の形の文字列を時間帯の配列にする．この形でなければ null を返す
-export function parseTimeRanges(text: string): TimeRange[] | null {
-  const ranges: TimeRange[] = [];
-  for (const part of text.trim().split("/")) {
-    const match = part.match(TIME_RANGE_REGEX);
-    if (!match) return null;
-    const [, sh = "", sm = "", eh = "", em = ""] = match;
-    const range = { start: Number(sh) * 60 + Number(sm), end: Number(eh) * 60 + Number(em) };
-    if (range.start >= range.end) return null;
-    ranges.push(range);
-  }
-  return ranges.length > 0 ? ranges.sort((a, b) => a.start - b.start) : null;
-}
-
-// 分を「9:45」の形にする
-function formatTime(minutes: number): string {
-  return `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, "0")}`;
-}
 
 // ranges のどれかが [start, end] をすべて含めば true を返す
 function covers(ranges: TimeRange[], start: number, end: number): boolean {

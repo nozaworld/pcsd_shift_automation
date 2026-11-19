@@ -1,20 +1,12 @@
 // シフトの返信の集計：シフト提出依頼メールへの返信を読み，日付名のシートに各メンバーのシフトを書く．
-// 毎時のトリガーで動かし，返信の受付の間だけ処理する．
-// 日付名のシートは，1行目が苗字，2行目がメールアドレス，3行目以降がシフトで，C 列以降が1人1列である
+// 毎時のトリガーで動かし，返信の受付の間だけ処理する
 
-import { readMembers } from "./members";
-import { readSettings } from "./settings";
-import { getSheet } from "./sheet";
-import { dateCellKey, parseAddress, parseShiftReply, replyDeadline } from "./shiftReply";
-import {
-  findLatestSentMail,
-  type LatestSentMail,
-  recordCollectedAt,
-  sentSheetName,
-} from "./timeLine";
-
-export const FIRST_MEMBER_COLUMN = 3;
-export const FIRST_SHIFT_ROW = 3;
+import { dateSheetName, writeMemberShifts } from "../sheets/dateSheet";
+import { readMembers } from "../sheets/members";
+import { readSettings } from "../sheets/settings";
+import { getSheet } from "../sheets/sheet";
+import { findLatestSentMail, type LatestSentMail, recordCollectedAt } from "../sheets/timeLine";
+import { parseAddress, parseShiftReply, replyDeadline } from "./replyText";
 
 // 返信の差出人のアドレスを返す．Google グループは差出人をグループのアドレスに書き換えることがあるので，
 // 差出人がグループ（宛先）のアドレスなら，Reply-To のアドレスを使う
@@ -25,52 +17,6 @@ function senderAddress(message: GoogleAppsScript.Gmail.GmailMessage, listAddress
     if (replyTo !== "") return replyTo;
   }
   return from;
-}
-
-// 日付名のシートの address の人の列を，shifts で書き直す．
-// 列がなければ，空いている列に作る．返信にない日は空欄にする
-function writeMemberShifts(
-  sheet: GoogleAppsScript.Spreadsheet.Sheet,
-  address: string,
-  name: string | undefined,
-  shifts: Map<string, string>,
-): void {
-  const lastRow = sheet.getLastRow();
-  if (lastRow < FIRST_SHIFT_ROW) {
-    throw new Error(`シート ${sheet.getName()} に日付の行がありません。`);
-  }
-  const dateKeys = sheet
-    .getRange(FIRST_SHIFT_ROW, 1, lastRow - FIRST_SHIFT_ROW + 1, 1)
-    .getValues()
-    .map(([cell]) => dateCellKey(cell));
-
-  const lastColumn = sheet.getLastColumn();
-  const addresses =
-    lastColumn >= FIRST_MEMBER_COLUMN
-      ? (sheet
-          .getRange(2, FIRST_MEMBER_COLUMN, 1, lastColumn - FIRST_MEMBER_COLUMN + 1)
-          .getValues()[0] ?? [])
-      : [];
-  let index = addresses.findIndex((a) => String(a).trim().toLowerCase() === address);
-  if (index === -1) {
-    index = addresses.findIndex((a) => String(a).trim() === "");
-    if (index === -1) index = addresses.length;
-  }
-  const column = FIRST_MEMBER_COLUMN + index;
-
-  // 苗字が分からない人は，1行目を書き換えずに残す
-  if (name !== undefined) {
-    sheet.getRange(1, column).setValue(name);
-  }
-  sheet.getRange(2, column).setValue(address);
-  sheet
-    .getRange(FIRST_SHIFT_ROW, column, dateKeys.length, 1)
-    .setValues(dateKeys.map((key) => [key === null ? "" : (shifts.get(key) ?? "")]));
-
-  const unknownDates = [...shifts.keys()].filter((key) => !dateKeys.includes(key));
-  if (unknownDates.length > 0) {
-    console.warn(`${address} の返信の次の日付はシートにないので書きませんでした: ${unknownDates}`);
-  }
 }
 
 export function collectShiftReplies(): void {
@@ -93,7 +39,7 @@ export function writeRepliesUntil(latest: LatestSentMail, until: Date): void {
   if (!thread) {
     throw new Error(`スレッド ${latest.threadId} が見つかりません。`);
   }
-  const sheet = getSheet(sentSheetName(latest.sentAt));
+  const sheet = getSheet(dateSheetName(latest.sentAt));
   const { recipientEmail } = readSettings();
   const members = readMembers();
 

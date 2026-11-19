@@ -1,6 +1,8 @@
 // 生協の営業予定の凡例から，シフトの時間を求める．
 // GAS の機能を使わないので，手元の Node.js でも動作を確かめられる
 
+import { formatTime } from "../lib/timeRange";
+
 // シフトは開店の15分前に始まり，閉店の15分後に終わる
 const SHIFT_MARGIN_MINUTES = 15;
 
@@ -18,11 +20,6 @@ function normalize(text: string): string {
     .replace(/：/g, ":")
     .replace(/／/g, "/")
     .trim();
-}
-
-// 0時からの分数を「9:45」の形にする
-function formatMinutes(minutes: number): string {
-  return `${Math.floor(minutes / 60)}:${`0${minutes % 60}`.slice(-2)}`;
 }
 
 // 営業予定の表の凡例を，記号から営業時間の文字列への対応にして返す
@@ -54,7 +51,7 @@ export function hoursToShiftInfo(hours: string): string {
     const [, openHour, openMinute, closeHour, closeMinute] = match.map(Number);
     const open = (openHour ?? 0) * 60 + (openMinute ?? 0) - SHIFT_MARGIN_MINUTES;
     const close = (closeHour ?? 0) * 60 + (closeMinute ?? 0) + SHIFT_MARGIN_MINUTES;
-    shifts.push(`${formatMinutes(open)}-${formatMinutes(close)}`);
+    shifts.push(`${formatTime(open)}-${formatTime(close)}`);
   }
   return shifts.join("/");
 }

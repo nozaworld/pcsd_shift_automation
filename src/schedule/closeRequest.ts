@@ -1,67 +1,46 @@
 // 募集の締め：返信の受付が終わった月曜日に，残りの返信を書き終えてから，シフトを作って日付名のシートに書く．
 // 月曜日9時台の毎週のトリガーで動かす．setting シートの「シフト自動送信」がオンなら，作ったシフトを送る
 
-import { formatDate } from "./date";
-import { readMembers } from "./members";
-import { readShiftAutoSend } from "./settings";
-import { getSheet } from "./sheet";
+import { formatDate } from "../lib/date";
+import { parseTimeRanges, type TimeRange } from "../lib/timeRange";
+import { writeRepliesUntil } from "../reply/collector";
+import { replyDeadline } from "../reply/replyText";
 import {
-  type Member,
-  type PlanDay,
-  parseTimeRanges,
-  planShifts,
-  type TimeRange,
-} from "./shiftPlan";
-import { replyDeadline } from "./shiftReply";
-import { FIRST_MEMBER_COLUMN, FIRST_SHIFT_ROW, writeRepliesUntil } from "./shiftReplyCollector";
-import { findShiftColumn, SHIFT_HEADER, sendShiftSchedule } from "./shiftScheduleMail";
-import { findLatestSentMail, sentSheetName } from "./timeLine";
-
-const HOURS_COLUMN = 2;
+  dateSheetName,
+  findShiftColumn,
+  readDateSheet,
+  writeShiftColumn,
+} from "../sheets/dateSheet";
+import { readMembers } from "../sheets/members";
+import { readShiftAutoSend } from "../sheets/settings";
+import { getSheet } from "../sheets/sheet";
+import { findLatestSentMail } from "../sheets/timeLine";
+import { type Member, type PlanDay, planShifts } from "./plan";
+import { sendShiftSchedule } from "./scheduleMail";
 
 // 日付名のシートから，メンバーと日ごとの営業時間・提出を読み，シフトを作って右端の列に書く
 function writeShiftPlan(sheet: GoogleAppsScript.Spreadsheet.Sheet): void {
-  const lastRow = sheet.getLastRow();
-  const lastColumn = sheet.getLastColumn();
-  if (lastRow < FIRST_SHIFT_ROW) {
-    throw new Error(`シート ${sheet.getName()} に日付の行がありません。`);
-  }
-  const values = sheet.getRange(1, 1, lastRow, Math.max(lastColumn, HOURS_COLUMN)).getValues();
-  const [nameRow = [], addressRow = []] = values;
-  const dayRows = values.slice(FIRST_SHIFT_ROW - 1);
+  const { members: columns, days: rows } = readDateSheet(sheet);
 
-  // 2行目にアドレスがある列を，返信を出したメンバーとする
   const roster = readMembers();
-  const members: Member[] = [];
-  for (let column = FIRST_MEMBER_COLUMN; column <= lastColumn; column++) {
-    const address = String(addressRow[column - 1] ?? "")
-      .trim()
-      .toLowerCase();
-    if (address === "") continue;
-    const name = String(nameRow[column - 1] ?? "").trim();
-    members.push({
-      id: column,
-      name: name !== "" ? name : address,
-      isTrainee: roster.get(address)?.isTrainee ?? false,
-    });
-  }
+  const members: Member[] = columns.map(({ column, name, address }) => ({
+    id: column,
+    // 苗字が分からない人は，アドレスで書く
+    name: name !== "" ? name : address,
+    isTrainee: roster.get(address)?.isTrainee ?? false,
+  }));
 
-  const days: PlanDay[] = dayRows.map((row) => {
+  const days: PlanDay[] = rows.map((row) => {
     const availability = new Map<number, TimeRange[]>();
     for (const member of members) {
       // x・空欄・時間の形でない書き方は，出勤できない日として扱う
-      const ranges = parseTimeRanges(String(row[member.id - 1] ?? ""));
+      const ranges = parseTimeRanges(String(row.cell(member.id) ?? ""));
       if (ranges) availability.set(member.id, ranges);
     }
-    return { hours: String(row[HOURS_COLUMN - 1] ?? "").trim(), availability };
+    return { hours: row.hours, availability };
   });
 
-  const shifts = planShifts(members, days);
-  const column = lastColumn + 1;
-  sheet.getRange(1, column).setValue(SHIFT_HEADER);
-  sheet
-    .getRange(FIRST_SHIFT_ROW, column, shifts.length, 1)
-    .setValues(shifts.map((shift) => [shift]));
+  const column = writeShiftColumn(sheet, planShifts(members, days));
   console.log(`シート ${sheet.getName()} の ${column} 列目にシフトを書きました。`);
 }
 
@@ -74,7 +53,7 @@ export function closeShiftRequest(): void {
     console.log("今日は返信の受付が終わる日ではないので，何もしません。");
     return;
   }
-  const sheet = getSheet(sentSheetName(latest.sentAt));
+  const sheet = getSheet(dateSheetName(latest.sentAt));
   if (findShiftColumn(sheet) !== null) {
     console.log(`シート ${sheet.getName()} にはシフトの列がもうあるので，何もしません。`);
     return;

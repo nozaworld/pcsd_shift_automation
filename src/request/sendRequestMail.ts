@@ -1,14 +1,13 @@
 // シフト提出依頼メール：翌週月曜日から平日10日分の営業時間を送り，シフトの提出を依頼する
 
-import { addDays, formatMonthDayWithWeekday, isSendWeek, isWeekend, mondayOnOrAfter } from "./date";
-import { errorMessage } from "./error";
-import { normalizeCellText } from "./format";
+import { addDays, isSendWeek, isWeekend, mondayOnOrAfter } from "../lib/date";
+import { errorMessage } from "../lib/error";
+import { createDateSheet, dateSheetName } from "../sheets/dateSheet";
+import { readSettings } from "../sheets/settings";
+import { recordSentMail } from "../sheets/timeLine";
 import { fetchIrregularLectureDays } from "./lectureCalendar";
-import { readSettings } from "./settings";
-import { createSheet, writeColumn } from "./sheet";
-import { buildShiftRequestMail, hasWorkDay, type ShiftDay } from "./shiftRequestMailText";
+import { buildShiftRequestMail, hasWorkDay } from "./requestMailText";
 import { fetchShopSchedule, NO_SCHEDULE_INFO, scheduleKey } from "./shopSchedule";
-import { recordSentMail, sentSheetName } from "./timeLine";
 
 // メールに載せる営業日の数
 const SHIFT_DAY_COUNT = 10;
@@ -30,16 +29,6 @@ function listWeekdays(start: Date, count: number): Date[] {
     current = addDays(current, 1);
   }
   return dates;
-}
-
-// 日付名のシート（例: 「2026/11/19」）を作り，A 列に日付，B 列に営業時間を書く．
-// このシートの C 列以降には，あとで返信を集計する処理が各メンバーのシフトを書く
-function writeShiftSheet(sheetName: string, shiftDays: ShiftDay[]): void {
-  createSheet(sheetName);
-  const dates = ["日付", ...shiftDays.map(({ date }) => formatMonthDayWithWeekday(date))];
-  const shifts = ["営業時間", ...shiftDays.map(({ shiftInfo }) => shiftInfo)];
-  writeColumn(sheetName, 1, dates.map(normalizeCellText));
-  writeColumn(sheetName, 2, shifts.map(normalizeCellText));
 }
 
 export function sendShiftRequestEmail(): void {
@@ -97,7 +86,10 @@ export function sendShiftRequestEmail(): void {
     });
 
     // 返信を集計する処理は，送信日時の日付からこのシートの名前を求めるので，同じ日付を使う
-    writeShiftSheet(sentSheetName(sentAt), shiftDays);
+    createDateSheet(
+      dateSheetName(sentAt),
+      shiftDays.map(({ date, shiftInfo }) => ({ date, hours: shiftInfo })),
+    );
   } catch (e) {
     console.error(`メールの送信または記録に失敗しました: ${errorMessage(e)}`);
   }

@@ -1,8 +1,8 @@
 // 日付名のシート（例: 「2026/11/19」）の形と読み書き．
 // 送信のたびに1枚作り，返信の集計とシフトの作成・送信がこのシートを使う．
-// - 1行目: メンバーの列は苗字，シフトの列は「シフト」
-// - 2行目: A 列「日付」，B 列「営業時間」，メンバーの列はメールアドレス
-// - 3行目以降: A 列が日付（例: 「12/7(月)」），B 列が営業時間，メンバーの列が各人の提出，シフトの列がシフト
+// - 1行目: メンバーの列は苗字，シフトの列は「シフト」．
+// - 2行目: A 列「日付」，B 列「営業時間」，メンバーの列はメールアドレス．
+// - 3行目以降: A 列が日付（例: 「12/7(月)」），B 列が営業時間，メンバーの列が各人の提出，シフトの列がシフト．
 
 import { formatDate, formatMonthDayWithWeekday, monthDayKeyOf } from "../lib/date";
 import { errorMessage } from "../lib/error";
@@ -17,31 +17,31 @@ const FIRST_DAY_ROW = 3;
 const DATE_COLUMN = 1;
 const HOURS_COLUMN = 2;
 const FIRST_MEMBER_COLUMN = 3;
-// シフトの列の1行目の見出し
+// シフトの列の1行目の見出し．
 const SHIFT_HEADER = "シフト";
 
-// 返信を出したメンバーの列
+// 返信を出したメンバーの列．
 export type MemberColumn = { column: number; name: string; address: string };
 
-// 1日分の行．cell は，列番号からその日の値を返す
+// 1日分の行．cell は，列番号からその日の値を返す．
 export type DateSheetDay = { label: string; hours: string; cell: (column: number) => unknown };
 
-// 送信日時から，日付名のシートの名前を返す
+// 送信日時から，日付名のシートの名前を返す．
 export function dateSheetName(sentAt: Date): string {
   return formatDate(sentAt, "yyyy/MM/dd");
 }
 
-// 日付名のシートを作り，A 列に日付，B 列に営業時間を書く
+// 日付名のシートを作り，A 列に日付，B 列に営業時間を書く．
 export function createDateSheet(name: string, days: { date: Date; hours: string }[]): void {
   createSheet(name);
   const dates = ["日付", ...days.map(({ date }) => formatMonthDayWithWeekday(date))];
   const hours = ["営業時間", ...days.map((day) => day.hours)];
-  // 2行目の見出しから書く
+  // 2行目の見出しから書く．
   writeColumn(name, DATE_COLUMN, dates.map(normalizeCellText));
   writeColumn(name, HOURS_COLUMN, hours.map(normalizeCellText));
 }
 
-// 日付の行がなければ例外を投げ，日付の行の数を返す
+// 日付の行がなければ例外を投げ，日付の行の数を返す．
 function dayCount(sheet: Sheet): number {
   const lastRow = sheet.getLastRow();
   if (lastRow < FIRST_DAY_ROW) {
@@ -50,7 +50,7 @@ function dayCount(sheet: Sheet): number {
   return lastRow - FIRST_DAY_ROW + 1;
 }
 
-// 1行目が「シフト」の列番号を返す．なければ null を返す
+// 1行目が「シフト」の列番号を返す．なければ null を返す．
 export function findShiftColumn(sheet: Sheet): number | null {
   const lastColumn = sheet.getLastColumn();
   if (lastColumn < 1) return null;
@@ -60,7 +60,7 @@ export function findShiftColumn(sheet: Sheet): number | null {
 }
 
 // address の人の列を，shifts（日付のキーからシフトの値への対応）で書き直す．
-// 列がなければ，空いている列に作る．shifts にない日は空欄にする．苗字が分からなければ1行目を書き換えない
+// 列がなければ，空いている列に作る．shifts にない日は空欄にする．苗字が分からなければ1行目を書き換えない．
 export function writeMemberShifts(
   sheet: Sheet,
   address: string,
@@ -101,7 +101,7 @@ export function writeMemberShifts(
   }
 }
 
-// 2行目にアドレスがある列（返信を出したメンバー）と，日ごとの行を読む
+// 2行目にアドレスがある列（返信を出したメンバー）と，日ごとの行を読む．
 export function readDateSheet(sheet: Sheet): { members: MemberColumn[]; days: DateSheetDay[] } {
   dayCount(sheet);
   const lastColumn = Math.max(sheet.getLastColumn(), HOURS_COLUMN);
@@ -126,12 +126,12 @@ export function readDateSheet(sheet: Sheet): { members: MemberColumn[]; days: Da
   return { members, days };
 }
 
-// シートが日付として扱った値（Date）も「12/7(月)」の形にする
+// シートが日付として扱った値（Date）も「12/7(月)」の形にする．
 function dayLabel(value: unknown): string {
   return value instanceof Date ? formatMonthDayWithWeekday(value) : String(value ?? "").trim();
 }
 
-// 右端に「シフト」の列を足し，3行目から shifts を書く．書いた列番号を返す
+// 右端に「シフト」の列を足し，3行目から shifts を書く．書いた列番号を返す．
 export function writeShiftColumn(sheet: Sheet, shifts: string[]): number {
   const column = sheet.getLastColumn() + 1;
   sheet.getRange(NAME_ROW, column).setValue(SHIFT_HEADER);
@@ -139,7 +139,7 @@ export function writeShiftColumn(sheet: Sheet, shifts: string[]): number {
   return column;
 }
 
-// 「シフト」の列を，日ごとの日付の表記とシフトにして読む．「シフト」の列がなければ null を返す
+// 「シフト」の列を，日ごとの日付の表記とシフトにして読む．「シフト」の列がなければ null を返す．
 export function readShiftColumn(sheet: Sheet): { label: string; shift: string }[] | null {
   const column = findShiftColumn(sheet);
   if (column === null) return null;

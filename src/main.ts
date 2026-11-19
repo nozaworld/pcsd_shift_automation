@@ -3,4 +3,5 @@
 // 使われていなければビルドの出力から除かれ，GAS からは呼び出せない．
 
 export { onOpen, showUsage } from "./menu";
+export { collectShiftReplies } from "./shiftReplyCollector";
 export { sendShiftRequestEmail } from "./shiftRequestMail";

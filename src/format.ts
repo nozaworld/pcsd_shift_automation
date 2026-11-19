@@ -35,9 +35,3 @@ export function normalizeCellText(text: string): string {
     previous = current;
   }
 }
-
-// text の最初の「)」より後ろの部分を，前後の空白を除いて返す．「)」がなければ空文字を返す
-export function textAfterClosingParen(text: string): string {
-  const index = text.indexOf(")");
-  return index !== -1 ? text.slice(index + 1).trim() : "";
-}

@@ -1,0 +1,19 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(grep *)",
+      "Bash(gh *)",
+      "Bash(pnpm build)",
+      "Bash(pnpm typecheck)",
+      "Bash(pnpm check)",
+      "Bash(pnpm check:fix)"
+    ],
+    "ask": [
+      "Bash(gh repo delete*)",
+      "Bash(*clasp push*)",
+      "Bash(*clasp deploy*)",
+      "Bash(pnpm push)"
+    ],
+    "deny": ["Bash(rm -rf *)", "Bash(git push --force*)", "Bash(git reset --hard*)"]
+  }
+}

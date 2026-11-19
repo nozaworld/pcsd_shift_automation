@@ -1,0 +1,13 @@
+# 改行コードをLFに正規化（リポジトリ内はすべてLF）
+* text=auto eol=lf
+
+# バイナリ（差分・改行変換しない）
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.pdf binary
+
+# GitHubの言語統計から除外（ドキュメント・ロックファイル）
+docs/** linguist-documentation
+pnpm-lock.yaml linguist-generated

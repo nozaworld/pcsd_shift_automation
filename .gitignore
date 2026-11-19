@@ -1,0 +1,17 @@
+# Macのシステムファイル
+.DS_Store
+
+# pnpmで入れた依存
+node_modules/
+
+# ビルドの出力（pnpm buildが作り，clasp pushが送る）
+dist/
+
+# secret（APIキーなど）
+.env
+
+# ローカル個人用設定
+.claude/settings.local.json
+
+# ログファイル
+*.log

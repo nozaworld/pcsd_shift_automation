@@ -1,0 +1,28 @@
+# コミット前・push 前に自動で動かす検査（https://lefthook.dev/configuration/）
+# フックは pnpm install の prepare スクリプト（lefthook install）が .git/hooks に入れる．
+# 同じ検査を GitHub Actions（.github/workflows/）でも行うので，ここは手元で早く気づくためのもの．
+
+pre-commit:
+  parallel: true
+  jobs:
+    # Biome で整形・Lint・import の並べ替えを行い，直した結果をステージし直す
+    - name: biome
+      glob: "*.{js,mjs,ts,json,jsonc}"
+      run: pnpm exec biome check --write --no-errors-on-unmatched --files-ignore-unknown=true {staged_files}
+      stage_fixed: true
+    - name: typecheck
+      glob: "*.ts"
+      run: pnpm typecheck
+
+# 件名が Conventional Commits 形式か．{1} は commit メッセージのファイルのパス
+commit-msg:
+  jobs:
+    - name: commit の件名の形式
+      run: bash scripts/check-commit-msg.sh {1}
+
+# push 先のブランチ名が <type>/<slug> 形式か．pre-push の stdin（push する ref の一覧）をスクリプトに渡す
+pre-push:
+  jobs:
+    - name: ブランチ名の形式
+      run: bash scripts/check-branch-name.sh
+      use_stdin: true

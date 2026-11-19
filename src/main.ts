@@ -4,4 +4,5 @@
 
 export { onOpen, showUsage } from "./menu";
 export { collectShiftReplies } from "./shiftReplyCollector";
+export { closeShiftRequest } from "./shiftRequestClose";
 export { sendShiftRequestEmail } from "./shiftRequestMail";

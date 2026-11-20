@@ -33,10 +33,11 @@ const NORMAL_END = 15 * 60 + 15;
 // 1つの時間帯の割り当てで比べる候補の人数の上限．人数が多いと計算が増えるので，
 // 割り当てた時間が少ない順にこの人数までを候補にする．
 const MAX_CANDIDATES = 12;
-// 1つの営業（昼休みで分かれる日は午前と午後のそれぞれ）に入る経験者の人数の上限（交代1回まで）．
-// 上限の人数では埋まらない時間がある場合に限って上限を超える．
-// 空きを埋める細切れOKの経験者（fillGaps）は，この人数に数えない．
-const MAX_STAFF_PER_RANGE = 2;
+// 1つの営業（昼休みで分かれる日は午前と午後のそれぞれ）に入る人数の上限（交代1回まで）．
+// - 経験者は，上限の人数では埋まらない時間がある場合に限って上限を超える．
+//   空きを埋める細切れOKの経験者（fillGaps）は，この人数に数えない．
+// - 研修生は，研修できない時間が残っても上限を超えない．
+const MAX_PEOPLE_PER_RANGE = 2;
 
 // ranges のどれかが [start, end] をすべて含めば true を返す．
 function covers(ranges: TimeRange[], start: number, end: number): boolean {
@@ -81,13 +82,14 @@ function bitCount(n: number): number {
 
 // 1つの時間帯 range に，同じ時刻に1人ずつ勤務を割り当てる．
 // 各候補は range の中で1回だけ続けて勤務し，1回の勤務は90分以上（時間帯が90分より短ければ時間帯の全体）にする．
-// 埋まる時間をできるだけ長くし，そのうえで人数を maxPeople 以下にし，
+// 埋まる時間をできるだけ長くし，そのうえで人数を limit.maxPeople 以下にし，
 // そのうえで2週間の勤務時間の偏り（勤務時間の2乗の和）を小さくする．
+// limit.strict が true なら，埋まらない時間が残っても limit.maxPeople を超えない．
 function assignRange(
   range: TimeRange,
   candidates: { id: number; ranges: TimeRange[] }[],
   totals: Map<number, number>,
-  maxPeople = Number.POSITIVE_INFINITY,
+  limit: { maxPeople: number; strict: boolean },
 ): Assignment[] {
   const points: number[] = [];
   for (let t = range.start; t < range.end; t += SLOT_MINUTES) points.push(t);
@@ -108,25 +110,26 @@ function assignRange(
 
     // この時刻から後に割り当ててよい人数．used の候補はもう割り当てている．
     // 候補を比べる状態ごとに同じ値なので，この比べ方でも時刻の位置ごとの最善を組み合わせられる．
-    const limit = maxPeople - bitCount(used);
+    const rest = limit.maxPeople - bitCount(used);
     // この時刻からの15分を空けたままにする．
     let result = best(i + 1, used);
     const start = points[i] ?? 0;
     people.forEach((person, k) => {
       if (used & (1 << k)) return;
+      if (limit.strict && rest <= 0) return;
       const total = totals.get(person.id) ?? 0;
       for (let j = i + 1; j < points.length; j++) {
         const end = points[j] ?? 0;
         if (!covers(person.ranges, start, end)) break;
         if (end - start < minLength) continue;
-        const rest = best(j, used | (1 << k));
+        const after = best(j, used | (1 << k));
         const length = end - start;
         const candidate: Plan = {
-          covered: rest.covered + length,
-          cost: rest.cost + (total + length) ** 2 - total ** 2,
-          segments: [{ memberId: person.id, start, end }, ...rest.segments],
+          covered: after.covered + length,
+          cost: after.cost + (total + length) ** 2 - total ** 2,
+          segments: [{ memberId: person.id, start, end }, ...after.segments],
         };
-        if (isBetter(candidate, result, limit)) result = candidate;
+        if (isBetter(candidate, result, rest)) result = candidate;
       }
     });
     memo.set(key, result);
@@ -326,7 +329,10 @@ export function planShifts(members: Member[], days: PlanDay[]): string[] {
       // 1回の勤務を90分以上にして割り当て，残った空きを短い時間帯の経験者で埋める．
       const longShifts = wholeDay
         ? [{ memberId: wholeDay.id, ...range }]
-        : assignRange(range, experienced, totals, MAX_STAFF_PER_RANGE);
+        : assignRange(range, experienced, totals, {
+            maxPeople: MAX_PEOPLE_PER_RANGE,
+            strict: false,
+          });
       const assignments = fillGaps(range, longShifts, experienced, totals);
       addTotals(totals, assignments);
       staff.push(...assignments);
@@ -346,6 +352,7 @@ export function planShifts(members: Member[], days: PlanDay[]): string[] {
         range,
         learners.map((p) => ({ id: p.id, ranges: intersect(p.ranges, merged) })),
         totals,
+        { maxPeople: MAX_PEOPLE_PER_RANGE, strict: true },
       );
       addTotals(totals, assignments);
       training.push(...assignments);

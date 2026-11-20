@@ -33,6 +33,8 @@ const NORMAL_END = 15 * 60 + 15;
 // 1つの時間帯の割り当てで比べる候補の人数の上限．人数が多いと計算が増えるので，
 // 割り当てた時間が少ない順にこの人数までを候補にする．
 const MAX_CANDIDATES = 12;
+// 1つの時間帯に入る経験者の人数の上限（交代1回まで）．上限を超えるのは，上限の人数では埋まらない時間がある場合に限る．
+const MAX_STAFF_PER_RANGE = 2;
 
 // ranges のどれかが [start, end] をすべて含めば true を返す．
 function covers(ranges: TimeRange[], start: number, end: number): boolean {
@@ -52,22 +54,38 @@ function intersect(a: TimeRange[], b: TimeRange[]): TimeRange[] {
   return result;
 }
 
-// 割り当ての評価．covered が長いほど，cost が小さいほど，segments が少ないほどよい．
+// 割り当ての評価．次の順に比べる．
+// 1. covered（埋まる時間）が長いほどよい．
+// 2. 勤務の数（1人1回なので人数）が limit 以下のほうがよい．
+// 3. cost（勤務時間の偏り）が小さいほどよい．
+// 4. 勤務の数が少ないほどよい．
 type Plan = { covered: number; cost: number; segments: Assignment[] };
 
-function isBetter(a: Plan, b: Plan): boolean {
+function isBetter(a: Plan, b: Plan, limit: number): boolean {
   if (a.covered !== b.covered) return a.covered > b.covered;
+  const aOver = a.segments.length > limit;
+  const bOver = b.segments.length > limit;
+  if (aOver !== bOver) return bOver;
   if (a.cost !== b.cost) return a.cost < b.cost;
   return a.segments.length < b.segments.length;
 }
 
+// n の2進数で1の桁の数を返す．
+function bitCount(n: number): number {
+  let count = 0;
+  for (let rest = n; rest !== 0; rest &= rest - 1) count++;
+  return count;
+}
+
 // 1つの時間帯 range に，同じ時刻に1人ずつ勤務を割り当てる．
 // 各候補は range の中で1回だけ続けて勤務し，1回の勤務は90分以上（時間帯が90分より短ければ時間帯の全体）にする．
-// 埋まる時間をできるだけ長くし，そのうえで2週間の勤務時間の偏り（勤務時間の2乗の和）を小さくする．
+// 埋まる時間をできるだけ長くし，そのうえで人数を maxPeople 以下にし，
+// そのうえで2週間の勤務時間の偏り（勤務時間の2乗の和）を小さくする．
 function assignRange(
   range: TimeRange,
   candidates: { id: number; ranges: TimeRange[] }[],
   totals: Map<number, number>,
+  maxPeople = Number.POSITIVE_INFINITY,
 ): Assignment[] {
   const points: number[] = [];
   for (let t = range.start; t < range.end; t += SLOT_MINUTES) points.push(t);
@@ -86,6 +104,9 @@ function assignRange(
     const cached = memo.get(key);
     if (cached) return cached;
 
+    // この時刻から後に割り当ててよい人数．used の候補はもう割り当てている．
+    // 候補を比べる状態ごとに同じ値なので，この比べ方でも時刻の位置ごとの最善を組み合わせられる．
+    const limit = maxPeople - bitCount(used);
     // この時刻からの15分を空けたままにする．
     let result = best(i + 1, used);
     const start = points[i] ?? 0;
@@ -103,7 +124,7 @@ function assignRange(
           cost: rest.cost + (total + length) ** 2 - total ** 2,
           segments: [{ memberId: person.id, start, end }, ...rest.segments],
         };
-        if (isBetter(candidate, result)) result = candidate;
+        if (isBetter(candidate, result, limit)) result = candidate;
       }
     });
     memo.set(key, result);
@@ -156,16 +177,12 @@ export function planShifts(members: Member[], days: PlanDay[]): string[] {
           .filter((p) => ranges.every((r) => covers(p.ranges, r.start, r.end)))
           .sort((a, b) => (totals.get(a.id) ?? 0) - (totals.get(b.id) ?? 0) || a.id - b.id)[0]
       : undefined;
-    if (wholeDay) {
-      const assignments = ranges.map((r) => ({ memberId: wholeDay.id, ...r }));
+    for (const range of ranges) {
+      const assignments = wholeDay
+        ? [{ memberId: wholeDay.id, ...range }]
+        : assignRange(range, experienced, totals, MAX_STAFF_PER_RANGE);
       addTotals(totals, assignments);
       staff.push(...assignments);
-    } else {
-      for (const range of ranges) {
-        const assignments = assignRange(range, experienced, totals);
-        addTotals(totals, assignments);
-        staff.push(...assignments);
-      }
     }
     if (staff.length === 0) return "なし";
 

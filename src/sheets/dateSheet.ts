@@ -139,15 +139,18 @@ export function writeShiftColumn(sheet: Sheet, shifts: string[]): number {
   return column;
 }
 
-// 「シフト」の列を，日ごとの日付の表記とシフトにして読む．「シフト」の列がなければ null を返す．
-export function readShiftColumn(sheet: Sheet): { label: string; shift: string }[] | null {
+// 「シフト」の列を，日ごとの日付の表記・営業時間・シフトにして読む．「シフト」の列がなければ null を返す．
+export function readShiftColumn(
+  sheet: Sheet,
+): { label: string; hours: string; shift: string }[] | null {
   const column = findShiftColumn(sheet);
   if (column === null) return null;
   const count = dayCount(sheet);
-  const labels = sheet.getRange(FIRST_DAY_ROW, DATE_COLUMN, count, 1).getValues();
+  const rows = sheet.getRange(FIRST_DAY_ROW, DATE_COLUMN, count, HOURS_COLUMN).getValues();
   const shifts = sheet.getRange(FIRST_DAY_ROW, column, count, 1).getValues();
-  return labels.map(([label], i) => ({
-    label: dayLabel(label),
+  return rows.map((row, i) => ({
+    label: dayLabel(row[DATE_COLUMN - 1]),
+    hours: String(row[HOURS_COLUMN - 1] ?? "").trim(),
     shift: String(shifts[i]?.[0] ?? "").trim(),
   }));
 }

@@ -37,6 +37,7 @@ const MAX_CANDIDATES = 12;
 // - 経験者は，上限の人数では埋まらない時間がある場合に限って上限を超える．
 //   空きを埋める細切れOKの経験者（fillGaps）は，この人数に数えない．
 // - 研修生は，研修できない時間が残っても上限を超えない．
+//   本人の希望で入る細切れOKの研修生（fillGaps）は，この人数に数えない．
 const MAX_PEOPLE_PER_RANGE = 2;
 
 // ranges のどれかが [start, end] をすべて含めば true を返す．
@@ -227,37 +228,56 @@ function isBetterGapPlan(a: GapPlan, b: GapPlan): boolean {
   return false;
 }
 
-// 1段目（assignRange）で埋まらなかった空きを，出した時間帯が90分より短い経験者（細切れOKの人）で埋める．
-// - 細切れOKの人は，空きを含む時間帯の全体（range の外は除く）を1回の勤務にする．
+// 細切れOKの人の時間帯（出した時間帯のうち90分より短いもの）を返す．
+// - 経験者（within が undefined）は，range の外を除いた部分を時間帯とする．
+// - 研修生は，時間帯の全体が within（研修できる時間）に収まるものだけを，申請したとおりの時間で返す．
+function shortWindows(
+  candidates: { id: number; ranges: TimeRange[] }[],
+  range: TimeRange,
+  within?: TimeRange[],
+): Assignment[] {
+  return candidates.flatMap((p) =>
+    p.ranges
+      .filter((r) => r.end - r.start < MIN_SHIFT_MINUTES)
+      .filter((r) => !within || covers(within, r.start, r.end))
+      .map((r) => ({
+        memberId: p.id,
+        start: Math.max(r.start, range.start),
+        end: Math.min(r.end, range.end),
+      }))
+      .filter((w) => w.start < w.end),
+  );
+}
+
+// 1段目（assignRange）で埋まらなかった空きを，細切れOKの人の時間帯 windows で埋める．
+// - 細切れOKの人は，空きを含む時間帯の全体を1回の勤務にする．
 //   1段目で勤務がある人も，別の短い時間帯が空きを含めば入れる．
 // - 1段目の勤務と重なる部分は，1段目の勤務を縮める．
-// - 細切れOKの人どうしが重なる部分は，resolveOverlaps で片方を縮める．
+// - 細切れOKの人どうしが重なるとき，overlap が "trim"（経験者）なら resolveOverlaps で片方を縮めて
+//   両方を入れ，"exclusive"（研修生）なら縮めずに片方だけを入れる．
 // - 細切れOKの人の組み合わせは，すべて試して isBetterGapPlan で選ぶ．
 function fillGaps(
   range: TimeRange,
   longShifts: Assignment[],
-  candidates: { id: number; ranges: TimeRange[] }[],
+  candidates: Assignment[],
   totals: Map<number, number>,
+  overlap: "trim" | "exclusive",
 ): Assignment[] {
   const gaps = gapsOf(range, longShifts);
-  const windows = candidates
-    .flatMap((p) =>
-      p.ranges
-        .filter((r) => r.end - r.start < MIN_SHIFT_MINUTES)
-        .map((r) => ({
-          memberId: p.id,
-          start: Math.max(r.start, range.start),
-          end: Math.min(r.end, range.end),
-        })),
-    )
-    .filter((w) => w.start < w.end && overlapLength(gaps, w) > 0);
+  const windows = candidates.filter((w) => overlapLength(gaps, w) > 0);
   if (windows.length === 0) return longShifts;
 
   let best: { plan: GapPlan; assignments: Assignment[] } | undefined;
   for (let mask = 0; mask < 1 << windows.length; mask++) {
     const chosen = windows.filter((_, k) => mask & (1 << k));
+    if (
+      overlap === "exclusive" &&
+      chosen.some((w, k) => overlapLength(chosen.slice(k + 1), w) > 0)
+    ) {
+      continue;
+    }
     const merged = mergeRanges(chosen.map(({ start, end }) => ({ start, end })));
-    const layout = resolveOverlaps(chosen, totals);
+    const layout = overlap === "trim" ? resolveOverlaps(chosen, totals) : chosen;
     const assignments = [...layout.reduce(trimAround, longShifts), ...layout];
 
     const lengths = new Map<number, number>();
@@ -333,14 +353,21 @@ export function planShifts(members: Member[], days: PlanDay[]): string[] {
             maxPeople: MAX_PEOPLE_PER_RANGE,
             strict: false,
           });
-      const assignments = fillGaps(range, longShifts, experienced, totals);
+      const assignments = fillGaps(
+        range,
+        longShifts,
+        shortWindows(experienced, range),
+        totals,
+        "trim",
+      );
       addTotals(totals, assignments);
       staff.push(...assignments);
     }
     if (staff.length === 0) return "なし";
 
-    // 研修生は，1年生でない経験者のいる時間の中だけに入れる．
+    // 研修生は，1年生でない経験者のいる時間（研修できる時間）の中だけに入れる．
     // 1年生の経験者しかいない時間には，研修生を入れない．
+    // 経験者と同じく，90分以上の割り当ての後に，残った研修生のいない時間を細切れOKの研修生で埋める．
     const training: Assignment[] = [];
     for (const range of ranges) {
       const staffed = staff
@@ -348,11 +375,18 @@ export function planShifts(members: Member[], days: PlanDay[]): string[] {
         .filter((a) => !firstYears.has(a.memberId))
         .map(({ start, end }) => ({ start, end }));
       const merged = mergeRanges(staffed);
-      const assignments = assignRange(
+      const longTraining = assignRange(
         range,
         learners.map((p) => ({ id: p.id, ranges: intersect(p.ranges, merged) })),
         totals,
         { maxPeople: MAX_PEOPLE_PER_RANGE, strict: true },
+      );
+      const assignments = fillGaps(
+        range,
+        longTraining,
+        shortWindows(learners, range, merged),
+        totals,
+        "exclusive",
       );
       addTotals(totals, assignments);
       training.push(...assignments);

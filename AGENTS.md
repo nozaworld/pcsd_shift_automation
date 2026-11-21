@@ -77,5 +77,6 @@ pnpm clasp login
 - 設計判断を含む実装の着手前は，`grill-me`で判断を1つずつ確かめながら進める（入力に文書（仕様・ADR・issue）があれば`grill-spec`）．
 - issueから作業を始めるときは`fix-issue`，commitメッセージは`git-commit`のskillを使う．
 - 方針を変えるときと長く続く判断（技術選定・リポジトリ全体のルール）は，`manage-adrs`に従い`docs/adr/`を確かめ，記録する．それ以外の作業では，ADRを一覧から探して読まない．
+- `docs/guide/`は，リポジトリを引き継ぐ人に向けた技術の解説なので，作業では読まない．ただし，`package.json`の依存や，ビルド・検査の道具を変えたときは，該当する`docs/guide/`の節だけを開き，内容と確認日・版を更新する．
 - 日本語の文章（README・ADR・issue・PR）を書く・推敲するときは，`japanese-natural-writing`のskillに従う．
 - secret（`.env`・APIキー・`~/.clasprc.json`の認証情報など）や，メールの宛先などの実データをcommitしない．

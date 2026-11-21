@@ -316,84 +316,130 @@ function formatAssignments(assignments: Assignment[], names: Map<number, string>
     .join("，");
 }
 
-// days を日付の順に割り当て，日ごとにシフトの列へ書く文字列を返す．
+// 1日分の割り当て．
+type DayPlan = { staff: Assignment[]; training: Assignment[] };
+
+// totals のもとで1日分を割り当てる．totals には，この日の勤務時間を足していく．
+function planDay(
+  day: PlanDay,
+  trainees: Set<number>,
+  firstYears: Set<number>,
+  totals: Map<number, number>,
+): DayPlan {
+  const ranges = parseTimeRanges(day.hours);
+  if (!ranges) return { staff: [], training: [] };
+
+  const experienced: { id: number; ranges: TimeRange[] }[] = [];
+  const learners: { id: number; ranges: TimeRange[] }[] = [];
+  for (const [id, available] of day.availability) {
+    (trainees.has(id) ? learners : experienced).push({ id, ranges: available });
+  }
+
+  const staff: Assignment[] = [];
+  const first = ranges[0];
+  const last = ranges[ranges.length - 1];
+  const isShortDay = !!first && !!last && (first.start > NORMAL_START || last.end < NORMAL_END);
+  // 短縮営業の日は，営業時間の全体に入れる経験者がいれば，その1人に全体を任せる．
+  const wholeDay = isShortDay
+    ? experienced
+        .filter((p) => ranges.every((r) => covers(p.ranges, r.start, r.end)))
+        .sort((a, b) => (totals.get(a.id) ?? 0) - (totals.get(b.id) ?? 0) || a.id - b.id)[0]
+    : undefined;
+  for (const range of ranges) {
+    // 1回の勤務を90分以上にして割り当て，残った空きを短い時間帯の経験者で埋める．
+    const longShifts = wholeDay
+      ? [{ memberId: wholeDay.id, ...range }]
+      : assignRange(range, experienced, totals, {
+          maxPeople: MAX_PEOPLE_PER_RANGE,
+          strict: false,
+        });
+    const assignments = fillGaps(
+      range,
+      longShifts,
+      shortWindows(experienced, range),
+      totals,
+      "trim",
+    );
+    addTotals(totals, assignments);
+    staff.push(...assignments);
+  }
+  if (staff.length === 0) return { staff, training: [] };
+
+  // 研修生は，1年生でない経験者のいる時間（研修できる時間）の中だけに入れる．
+  // 1年生の経験者しかいない時間には，研修生を入れない．
+  // 経験者と同じく，90分以上の割り当ての後に，残った研修生のいない時間を細切れOKの研修生で埋める．
+  const training: Assignment[] = [];
+  for (const range of ranges) {
+    const staffed = staff
+      .filter((a) => a.start >= range.start && a.end <= range.end)
+      .filter((a) => !firstYears.has(a.memberId))
+      .map(({ start, end }) => ({ start, end }));
+    const merged = mergeRanges(staffed);
+    const longTraining = assignRange(
+      range,
+      learners.map((p) => ({ id: p.id, ranges: intersect(p.ranges, merged) })),
+      totals,
+      { maxPeople: MAX_PEOPLE_PER_RANGE, strict: true },
+    );
+    const assignments = fillGaps(
+      range,
+      longTraining,
+      shortWindows(learners, range, merged),
+      totals,
+      "exclusive",
+    );
+    addTotals(totals, assignments);
+    training.push(...assignments);
+  }
+  return { staff, training };
+}
+
+// 割り当て全体の偏り（経験者と研修生の2週間の勤務時間の2乗の和）を返す．
+function totalCost(plans: DayPlan[]): number {
+  const totals = new Map<number, number>();
+  for (const plan of plans) addTotals(totals, [...plan.staff, ...plan.training]);
+  let cost = 0;
+  for (const total of totals.values()) cost += total ** 2;
+  return cost;
+}
+
+// days を割り当て，日ごとにシフトの列へ書く文字列を返す．
+// - 1stパス: 日付の順に，それまでの日の勤務時間をもとに1日ずつ割り当てる．
+// - 2ndパス: 日付の順に1日ずつ，ほかの日の勤務時間をもとにその日を割り当て直し，偏りが小さくなれば置き換える．
+//   1日も置き換わらなくなるまで繰り返す．置き換えるのは偏りが小さくなるときだけなので，繰り返しは必ず止まる．
 // - 営業時間が時間の形でない日（休業など）は，営業時間の文字列をそのまま返す．
 // - 経験者が1人も入れない日は「なし」を返す．
 export function planShifts(members: Member[], days: PlanDay[]): string[] {
   const names = new Map(members.map((m) => [m.id, m.name]));
   const trainees = new Set(members.filter((m) => m.isTrainee).map((m) => m.id));
   const firstYears = new Set(members.filter((m) => m.isFirstYear).map((m) => m.id));
+
   const totals = new Map<number, number>();
+  const plans = days.map((day) => planDay(day, trainees, firstYears, totals));
 
-  return days.map((day) => {
-    const ranges = parseTimeRanges(day.hours);
-    if (!ranges) return day.hours;
+  let changed = true;
+  while (changed) {
+    changed = false;
+    days.forEach((day, i) => {
+      const others = plans.filter((_, k) => k !== i);
+      const othersTotals = new Map<number, number>();
+      for (const plan of others) addTotals(othersTotals, [...plan.staff, ...plan.training]);
+      const replanned = planDay(day, trainees, firstYears, othersTotals);
+      if (totalCost([...others, replanned]) < totalCost(plans)) {
+        plans[i] = replanned;
+        changed = true;
+      }
+    });
+  }
 
-    const experienced: { id: number; ranges: TimeRange[] }[] = [];
-    const learners: { id: number; ranges: TimeRange[] }[] = [];
-    for (const [id, available] of day.availability) {
-      (trainees.has(id) ? learners : experienced).push({ id, ranges: available });
-    }
-
-    const staff: Assignment[] = [];
-    const first = ranges[0];
-    const last = ranges[ranges.length - 1];
-    const isShortDay = !!first && !!last && (first.start > NORMAL_START || last.end < NORMAL_END);
-    // 短縮営業の日は，営業時間の全体に入れる経験者がいれば，その1人に全体を任せる．
-    const wholeDay = isShortDay
-      ? experienced
-          .filter((p) => ranges.every((r) => covers(p.ranges, r.start, r.end)))
-          .sort((a, b) => (totals.get(a.id) ?? 0) - (totals.get(b.id) ?? 0) || a.id - b.id)[0]
-      : undefined;
-    for (const range of ranges) {
-      // 1回の勤務を90分以上にして割り当て，残った空きを短い時間帯の経験者で埋める．
-      const longShifts = wholeDay
-        ? [{ memberId: wholeDay.id, ...range }]
-        : assignRange(range, experienced, totals, {
-            maxPeople: MAX_PEOPLE_PER_RANGE,
-            strict: false,
-          });
-      const assignments = fillGaps(
-        range,
-        longShifts,
-        shortWindows(experienced, range),
-        totals,
-        "trim",
-      );
-      addTotals(totals, assignments);
-      staff.push(...assignments);
-    }
-    if (staff.length === 0) return "なし";
-
-    // 研修生は，1年生でない経験者のいる時間（研修できる時間）の中だけに入れる．
-    // 1年生の経験者しかいない時間には，研修生を入れない．
-    // 経験者と同じく，90分以上の割り当ての後に，残った研修生のいない時間を細切れOKの研修生で埋める．
-    const training: Assignment[] = [];
-    for (const range of ranges) {
-      const staffed = staff
-        .filter((a) => a.start >= range.start && a.end <= range.end)
-        .filter((a) => !firstYears.has(a.memberId))
-        .map(({ start, end }) => ({ start, end }));
-      const merged = mergeRanges(staffed);
-      const longTraining = assignRange(
-        range,
-        learners.map((p) => ({ id: p.id, ranges: intersect(p.ranges, merged) })),
-        totals,
-        { maxPeople: MAX_PEOPLE_PER_RANGE, strict: true },
-      );
-      const assignments = fillGaps(
-        range,
-        longTraining,
-        shortWindows(learners, range, merged),
-        totals,
-        "exclusive",
-      );
-      addTotals(totals, assignments);
-      training.push(...assignments);
-    }
-
-    const text = formatAssignments(staff, names);
-    return training.length > 0 ? `${text}（研修：${formatAssignments(training, names)}）` : text;
+  return days.map((day, i) => {
+    const plan = plans[i];
+    if (!parseTimeRanges(day.hours)) return day.hours;
+    if (!plan || plan.staff.length === 0) return "なし";
+    const text = formatAssignments(plan.staff, names);
+    return plan.training.length > 0
+      ? `${text}（研修：${formatAssignments(plan.training, names)}）`
+      : text;
   });
 }
 

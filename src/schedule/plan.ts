@@ -33,7 +33,9 @@ const NORMAL_END = 15 * 60 + 15;
 // 1つの時間帯の割り当てで比べる候補の人数の上限．人数が多いと計算が増えるので，
 // 割り当てた時間が少ない順にこの人数までを候補にする．
 const MAX_CANDIDATES = 12;
-// 1つの時間帯に入る経験者の人数の上限（交代1回まで）．上限を超えるのは，上限の人数では埋まらない時間がある場合に限る．
+// 1つの営業（昼休みで分かれる日は午前と午後のそれぞれ）に入る経験者の人数の上限（交代1回まで）．
+// 上限の人数では埋まらない時間がある場合に限って上限を超える．
+// 空きを埋める細切れOKの経験者（fillGaps）は，この人数に数えない．
 const MAX_STAFF_PER_RANGE = 2;
 
 // ranges のどれかが [start, end] をすべて含めば true を返す．
@@ -133,6 +135,149 @@ function assignRange(
   return best(0, 0).segments;
 }
 
+// ranges が window と重なる長さの和を返す．
+function overlapLength(ranges: TimeRange[], window: TimeRange): number {
+  return ranges.reduce(
+    (sum, r) => sum + Math.max(0, Math.min(r.end, window.end) - Math.max(r.start, window.start)),
+    0,
+  );
+}
+
+// 時間帯 range のうち，assignments の勤務がない時間（空き）を返す．
+function gapsOf(range: TimeRange, assignments: Assignment[]): TimeRange[] {
+  const gaps: TimeRange[] = [];
+  let cursor = range.start;
+  for (const a of [...assignments].sort((x, y) => x.start - y.start)) {
+    if (cursor < a.start) gaps.push({ start: cursor, end: a.start });
+    cursor = Math.max(cursor, a.end);
+  }
+  if (cursor < range.end) gaps.push({ start: cursor, end: range.end });
+  return gaps;
+}
+
+// assignments の勤務から，window と重なる部分を除く．
+function trimAround(assignments: Assignment[], window: TimeRange): Assignment[] {
+  return assignments.flatMap((a) => {
+    if (a.end <= window.start || window.end <= a.start) return [a];
+    const pieces: Assignment[] = [];
+    if (a.start < window.start) pieces.push({ ...a, end: window.start });
+    if (window.end < a.end) pieces.push({ ...a, start: window.end });
+    return pieces;
+  });
+}
+
+// 細切れOKの人どうしの勤務が重なる部分を，片方を縮めてなくす．
+// 縮めた後の2人の勤務のうち短い方が長くなるほうを縮める．同じなら2週間の勤務時間が長い人を縮め，
+// それも同じなら id が大きい人（後に返信した人）を縮める．
+function resolveOverlaps(windows: Assignment[], totals: Map<number, number>): Assignment[] {
+  const result: Assignment[] = [];
+  for (const w of [...windows].sort((a, b) => a.start - b.start || a.end - b.end)) {
+    let next = { ...w };
+    const prev = result[result.length - 1];
+    if (prev && next.start < prev.end) {
+      // 後の人を前の人の終わりから始めるか，前の人を後の人の始まりで終えるか．
+      const laterTrimmed = { ...next, start: prev.end };
+      const earlierTrimmed = { ...prev, end: next.start };
+      const shorterIfLaterTrimmed = Math.min(
+        prev.end - prev.start,
+        laterTrimmed.end - laterTrimmed.start,
+      );
+      const shorterIfEarlierTrimmed = Math.min(
+        earlierTrimmed.end - earlierTrimmed.start,
+        next.end - next.start,
+      );
+      const prevTotal = totals.get(prev.memberId) ?? 0;
+      const nextTotal = totals.get(next.memberId) ?? 0;
+      const trimLater =
+        shorterIfLaterTrimmed !== shorterIfEarlierTrimmed
+          ? shorterIfLaterTrimmed > shorterIfEarlierTrimmed
+          : prevTotal !== nextTotal
+            ? nextTotal > prevTotal
+            : next.memberId > prev.memberId;
+      if (trimLater) {
+        next = laterTrimmed;
+      } else {
+        result[result.length - 1] = earlierTrimmed;
+      }
+    }
+    result.push(next);
+  }
+  return result.filter((a) => a.start < a.end);
+}
+
+// 2段目の割り当ての評価．次の順に比べる．
+// 1. covered（空きのうち埋まる時間）が長いほどよい．
+// 2. people（細切れOKの人の人数）が少ないほどよい．
+// 3. cost（勤務時間の偏り）が小さいほどよい．
+// 4. ids（細切れOKの人の id を小さい順に並べたもの）を前から比べ，小さい id（先に返信した人）を含むほどよい．
+type GapPlan = { covered: number; people: number; cost: number; ids: number[] };
+
+function isBetterGapPlan(a: GapPlan, b: GapPlan): boolean {
+  if (a.covered !== b.covered) return a.covered > b.covered;
+  if (a.people !== b.people) return a.people < b.people;
+  if (a.cost !== b.cost) return a.cost < b.cost;
+  for (let i = 0; i < Math.min(a.ids.length, b.ids.length); i++) {
+    const x = a.ids[i] ?? 0;
+    const y = b.ids[i] ?? 0;
+    if (x !== y) return x < y;
+  }
+  return false;
+}
+
+// 1段目（assignRange）で埋まらなかった空きを，出した時間帯が90分より短い経験者（細切れOKの人）で埋める．
+// - 細切れOKの人は，空きを含む時間帯の全体（range の外は除く）を1回の勤務にする．
+//   1段目で勤務がある人も，別の短い時間帯が空きを含めば入れる．
+// - 1段目の勤務と重なる部分は，1段目の勤務を縮める．
+// - 細切れOKの人どうしが重なる部分は，resolveOverlaps で片方を縮める．
+// - 細切れOKの人の組み合わせは，すべて試して isBetterGapPlan で選ぶ．
+function fillGaps(
+  range: TimeRange,
+  longShifts: Assignment[],
+  candidates: { id: number; ranges: TimeRange[] }[],
+  totals: Map<number, number>,
+): Assignment[] {
+  const gaps = gapsOf(range, longShifts);
+  const windows = candidates
+    .flatMap((p) =>
+      p.ranges
+        .filter((r) => r.end - r.start < MIN_SHIFT_MINUTES)
+        .map((r) => ({
+          memberId: p.id,
+          start: Math.max(r.start, range.start),
+          end: Math.min(r.end, range.end),
+        })),
+    )
+    .filter((w) => w.start < w.end && overlapLength(gaps, w) > 0);
+  if (windows.length === 0) return longShifts;
+
+  let best: { plan: GapPlan; assignments: Assignment[] } | undefined;
+  for (let mask = 0; mask < 1 << windows.length; mask++) {
+    const chosen = windows.filter((_, k) => mask & (1 << k));
+    const merged = mergeRanges(chosen.map(({ start, end }) => ({ start, end })));
+    const layout = resolveOverlaps(chosen, totals);
+    const assignments = [...layout.reduce(trimAround, longShifts), ...layout];
+
+    const lengths = new Map<number, number>();
+    for (const a of assignments) {
+      lengths.set(a.memberId, (lengths.get(a.memberId) ?? 0) + a.end - a.start);
+    }
+    let cost = 0;
+    for (const [id, length] of lengths) {
+      const total = totals.get(id) ?? 0;
+      cost += (total + length) ** 2 - total ** 2;
+    }
+    const ids = [...new Set(chosen.map((w) => w.memberId))].sort((a, b) => a - b);
+    const plan: GapPlan = {
+      covered: gaps.reduce((sum, gap) => sum + overlapLength(merged, gap), 0),
+      people: ids.length,
+      cost,
+      ids,
+    };
+    if (!best || isBetterGapPlan(plan, best.plan)) best = { plan, assignments };
+  }
+  return best?.assignments ?? longShifts;
+}
+
 // 勤務の時間を totals に足す．
 function addTotals(totals: Map<number, number>, assignments: Assignment[]): void {
   for (const a of assignments) {
@@ -178,9 +323,11 @@ export function planShifts(members: Member[], days: PlanDay[]): string[] {
           .sort((a, b) => (totals.get(a.id) ?? 0) - (totals.get(b.id) ?? 0) || a.id - b.id)[0]
       : undefined;
     for (const range of ranges) {
-      const assignments = wholeDay
+      // 1回の勤務を90分以上にして割り当て，残った空きを短い時間帯の経験者で埋める．
+      const longShifts = wholeDay
         ? [{ memberId: wholeDay.id, ...range }]
         : assignRange(range, experienced, totals, MAX_STAFF_PER_RANGE);
+      const assignments = fillGaps(range, longShifts, experienced, totals);
       addTotals(totals, assignments);
       staff.push(...assignments);
     }

@@ -75,6 +75,50 @@ function isBetter(a: Plan, b: Plan, limit: number): boolean {
   return a.segments.length < b.segments.length;
 }
 
+// 2週間の勤務時間と出した時間（提出のうち営業時間に重なる部分の合計）．
+// 偏りは「勤務時間の2乗 ÷ 出した時間」の和で測る．この値を小さくすると，出した時間に対する勤務時間の割合が揃う．
+class Ledger {
+  constructor(
+    private readonly submitted: Map<number, number>,
+    private readonly worked: Map<number, number> = new Map(),
+  ) {}
+
+  // id の人の出した時間．0 で割らないよう，出した時間がなければ1分とする．
+  private submittedOf(id: number): number {
+    return this.submitted.get(id) || 1;
+  }
+
+  // id の人の，出した時間に対する勤務時間の割合を返す．
+  ratio(id: number): number {
+    return (this.worked.get(id) ?? 0) / this.submittedOf(id);
+  }
+
+  // id の人に length 分の勤務を足したときの，偏りの増え方を返す．
+  costOf(id: number, length: number): number {
+    const worked = this.worked.get(id) ?? 0;
+    return ((worked + length) ** 2 - worked ** 2) / this.submittedOf(id);
+  }
+
+  // 全員の偏りを返す．
+  cost(): number {
+    let cost = 0;
+    for (const [id, worked] of this.worked) cost += worked ** 2 / this.submittedOf(id);
+    return cost;
+  }
+
+  // 勤務の時間を足す．
+  add(assignments: Assignment[]): void {
+    for (const a of assignments) {
+      this.worked.set(a.memberId, (this.worked.get(a.memberId) ?? 0) + a.end - a.start);
+    }
+  }
+
+  // 勤務時間を写した新しい Ledger を返す．出した時間は共有する．
+  copy(): Ledger {
+    return new Ledger(this.submitted, new Map(this.worked));
+  }
+}
+
 // n の2進数で1の桁の数を返す．
 function bitCount(n: number): number {
   let count = 0;
@@ -85,12 +129,12 @@ function bitCount(n: number): number {
 // 1つの時間帯 range に，同じ時刻に1人ずつ勤務を割り当てる．
 // 各候補は range の中で1回だけ続けて勤務し，1回の勤務は90分以上（時間帯が90分より短ければ時間帯の全体）にする．
 // 埋まる時間をできるだけ長くし，そのうえで人数を limit.maxPeople 以下にし，
-// そのうえで2週間の勤務時間の偏り（勤務時間の2乗の和）を小さくする．
+// そのうえで2週間の勤務時間の偏り（Ledger）を小さくする．
 // limit.strict が true なら，埋まらない時間が残っても limit.maxPeople を超えない．
 function assignRange(
   range: TimeRange,
   candidates: { id: number; ranges: TimeRange[] }[],
-  totals: Map<number, number>,
+  ledger: Ledger,
   limit: { maxPeople: number; strict: boolean },
 ): Assignment[] {
   const points: number[] = [];
@@ -98,7 +142,7 @@ function assignRange(
   points.push(range.end);
   const minLength = Math.min(MIN_SHIFT_MINUTES, range.end - range.start);
   const people = [...candidates]
-    .sort((a, b) => (totals.get(a.id) ?? 0) - (totals.get(b.id) ?? 0) || a.id - b.id)
+    .sort((a, b) => ledger.ratio(a.id) - ledger.ratio(b.id) || a.id - b.id)
     .slice(0, MAX_CANDIDATES);
 
   // memo の鍵は「時刻の位置:もう勤務を割り当てた候補のビット」．
@@ -119,7 +163,6 @@ function assignRange(
     people.forEach((person, k) => {
       if (used & (1 << k)) return;
       if (limit.strict && rest <= 0) return;
-      const total = totals.get(person.id) ?? 0;
       for (let j = i + 1; j < points.length; j++) {
         const end = points[j] ?? 0;
         if (!covers(person.ranges, start, end)) break;
@@ -128,7 +171,7 @@ function assignRange(
         const length = end - start;
         const candidate: Plan = {
           covered: after.covered + length,
-          cost: after.cost + (total + length) ** 2 - total ** 2,
+          cost: after.cost + ledger.costOf(person.id, length),
           segments: [{ memberId: person.id, start, end }, ...after.segments],
         };
         if (isBetter(candidate, result, rest)) result = candidate;
@@ -172,9 +215,9 @@ function trimAround(assignments: Assignment[], window: TimeRange): Assignment[] 
 }
 
 // 細切れOKの人どうしの勤務が重なる部分を，片方を縮めてなくす．
-// 縮めた後の2人の勤務のうち短い方が長くなるほうを縮める．同じなら2週間の勤務時間が長い人を縮め，
-// それも同じなら id が大きい人（後に返信した人）を縮める．
-function resolveOverlaps(windows: Assignment[], totals: Map<number, number>): Assignment[] {
+// 縮めた後の2人の勤務のうち短い方が長くなるほうを縮める．同じなら出した時間に対する勤務時間の割合が
+// 大きい人を縮め，それも同じなら id が大きい人（後に返信した人）を縮める．
+function resolveOverlaps(windows: Assignment[], ledger: Ledger): Assignment[] {
   const result: Assignment[] = [];
   for (const w of [...windows].sort((a, b) => a.start - b.start || a.end - b.end)) {
     let next = { ...w };
@@ -191,8 +234,8 @@ function resolveOverlaps(windows: Assignment[], totals: Map<number, number>): As
         earlierTrimmed.end - earlierTrimmed.start,
         next.end - next.start,
       );
-      const prevTotal = totals.get(prev.memberId) ?? 0;
-      const nextTotal = totals.get(next.memberId) ?? 0;
+      const prevTotal = ledger.ratio(prev.memberId);
+      const nextTotal = ledger.ratio(next.memberId);
       const trimLater =
         shorterIfLaterTrimmed !== shorterIfEarlierTrimmed
           ? shorterIfLaterTrimmed > shorterIfEarlierTrimmed
@@ -262,7 +305,7 @@ function fillGaps(
   range: TimeRange,
   longShifts: Assignment[],
   candidates: Assignment[],
-  totals: Map<number, number>,
+  ledger: Ledger,
   overlap: "trim" | "exclusive",
 ): Assignment[] {
   const gaps = gapsOf(range, longShifts);
@@ -279,7 +322,7 @@ function fillGaps(
       continue;
     }
     const merged = mergeRanges(chosen.map(({ start, end }) => ({ start, end })));
-    const layout = overlap === "trim" ? resolveOverlaps(chosen, totals) : chosen;
+    const layout = overlap === "trim" ? resolveOverlaps(chosen, ledger) : chosen;
     const assignments = [...layout.reduce(trimAround, longShifts), ...layout];
 
     const lengths = new Map<number, number>();
@@ -287,10 +330,7 @@ function fillGaps(
       lengths.set(a.memberId, (lengths.get(a.memberId) ?? 0) + a.end - a.start);
     }
     let cost = 0;
-    for (const [id, length] of lengths) {
-      const total = totals.get(id) ?? 0;
-      cost += (total + length) ** 2 - total ** 2;
-    }
+    for (const [id, length] of lengths) cost += ledger.costOf(id, length);
     const ids = [...new Set(chosen.map((w) => w.memberId))].sort((a, b) => a - b);
     const plan: GapPlan = {
       covered: gaps.reduce((sum, gap) => sum + overlapLength(merged, gap), 0),
@@ -301,13 +341,6 @@ function fillGaps(
     if (!best || isBetterGapPlan(plan, best.plan)) best = { plan, assignments };
   }
   return best?.assignments ?? longShifts;
-}
-
-// 勤務の時間を totals に足す．
-function addTotals(totals: Map<number, number>, assignments: Assignment[]): void {
-  for (const a of assignments) {
-    totals.set(a.memberId, (totals.get(a.memberId) ?? 0) + a.end - a.start);
-  }
 }
 
 // 勤務を「9:45-13:00 山田，13:00-15:15 田中」の形にする．
@@ -321,13 +354,13 @@ function formatAssignments(assignments: Assignment[], names: Map<number, string>
 // 1日分の割り当て．
 type DayPlan = { staff: Assignment[]; training: Assignment[] };
 
-// totals のもとで1日分を割り当てる．totals には，この日の勤務時間を足していく．
+// ledger のもとで1日分を割り当てる．ledger には，この日の勤務時間を足していく．
 // excluded の人は，この日の候補から外す．
 function planDay(
   day: PlanDay,
   trainees: Set<number>,
   firstYears: Set<number>,
-  totals: Map<number, number>,
+  ledger: Ledger,
   excluded?: number,
 ): DayPlan {
   const ranges = parseTimeRanges(day.hours);
@@ -348,13 +381,13 @@ function planDay(
   const wholeDay = isShortDay
     ? experienced
         .filter((p) => ranges.every((r) => covers(p.ranges, r.start, r.end)))
-        .sort((a, b) => (totals.get(a.id) ?? 0) - (totals.get(b.id) ?? 0) || a.id - b.id)[0]
+        .sort((a, b) => ledger.ratio(a.id) - ledger.ratio(b.id) || a.id - b.id)[0]
     : undefined;
   for (const range of ranges) {
     // 1回の勤務を90分以上にして割り当て，残った空きを短い時間帯の経験者で埋める．
     const longShifts = wholeDay
       ? [{ memberId: wholeDay.id, ...range }]
-      : assignRange(range, experienced, totals, {
+      : assignRange(range, experienced, ledger, {
           maxPeople: MAX_PEOPLE_PER_RANGE,
           strict: false,
         });
@@ -362,10 +395,10 @@ function planDay(
       range,
       longShifts,
       shortWindows(experienced, range),
-      totals,
+      ledger,
       "trim",
     );
-    addTotals(totals, assignments);
+    ledger.add(assignments);
     staff.push(...assignments);
   }
   if (staff.length === 0) return { staff, training: [] };
@@ -383,38 +416,48 @@ function planDay(
     const longTraining = assignRange(
       range,
       learners.map((p) => ({ id: p.id, ranges: intersect(p.ranges, merged) })),
-      totals,
+      ledger,
       { maxPeople: MAX_PEOPLE_PER_RANGE, strict: true },
     );
     const assignments = fillGaps(
       range,
       longTraining,
       shortWindows(learners, range, merged),
-      totals,
+      ledger,
       "exclusive",
     );
-    addTotals(totals, assignments);
+    ledger.add(assignments);
     training.push(...assignments);
   }
   return { staff, training };
 }
 
-// 割り当て全体の偏り（経験者と研修生の2週間の勤務時間の2乗の和）を返す．
-function totalCost(plans: DayPlan[]): number {
-  const totals = new Map<number, number>();
-  for (const plan of plans) addTotals(totals, [...plan.staff, ...plan.training]);
-  let cost = 0;
-  for (const total of totals.values()) cost += total ** 2;
-  return cost;
+// plans のうち i 番目以外の日の勤務時間を足した Ledger を返す．i を省くと全部の日を足す．
+function ledgerExcept(plans: DayPlan[], submitted: Map<number, number>, i = -1): Ledger {
+  const ledger = new Ledger(submitted);
+  plans.forEach((plan, k) => {
+    if (k !== i) ledger.add([...plan.staff, ...plan.training]);
+  });
+  return ledger;
 }
 
-// plans のうち i 番目以外の日の勤務時間の合計を返す．
-function totalsExcept(plans: DayPlan[], i: number): Map<number, number> {
-  const totals = new Map<number, number>();
-  plans.forEach((plan, k) => {
-    if (k !== i) addTotals(totals, [...plan.staff, ...plan.training]);
-  });
-  return totals;
+// 割り当て全体の偏り（経験者と研修生の，勤務時間の2乗 ÷ 出した時間の和）を返す．
+function totalCost(plans: DayPlan[], submitted: Map<number, number>): number {
+  return ledgerExcept(plans, submitted).cost();
+}
+
+// 2週間の提出から，人ごとの出した時間（営業時間に重なる部分の合計）を返す．
+function submittedMinutes(days: PlanDay[]): Map<number, number> {
+  const submitted = new Map<number, number>();
+  for (const day of days) {
+    const ranges = parseTimeRanges(day.hours);
+    if (!ranges) continue;
+    for (const [id, available] of day.availability) {
+      const minutes = intersect(available, ranges).reduce((sum, r) => sum + r.end - r.start, 0);
+      submitted.set(id, (submitted.get(id) ?? 0) + minutes);
+    }
+  }
+  return submitted;
 }
 
 // 時間帯 range の中の勤務について，埋まる時間と，細切れOKの人を除いた人数を返す．
@@ -450,14 +493,15 @@ function secondPass(
   days: PlanDay[],
   trainees: Set<number>,
   firstYears: Set<number>,
+  submitted: Map<number, number>,
 ): void {
   let changed = true;
   while (changed) {
     changed = false;
     days.forEach((day, i) => {
-      const replanned = planDay(day, trainees, firstYears, totalsExcept(plans, i));
+      const replanned = planDay(day, trainees, firstYears, ledgerExcept(plans, submitted, i));
       const next = plans.map((plan, k) => (k === i ? replanned : plan));
-      if (totalCost(next) < totalCost(plans)) {
+      if (totalCost(next, submitted) < totalCost(plans, submitted)) {
         plans[i] = replanned;
         changed = true;
       }
@@ -473,8 +517,9 @@ function tryExclusion(
   days: PlanDay[],
   trainees: Set<number>,
   firstYears: Set<number>,
+  submitted: Map<number, number>,
 ): boolean {
-  const cost = totalCost(plans);
+  const cost = totalCost(plans, submitted);
   for (const [i, day] of days.entries()) {
     const plan = plans[i];
     if (!plan) continue;
@@ -482,13 +527,13 @@ function tryExclusion(
       (a, b) => a - b,
     );
     for (const id of ids) {
-      const totals = totalsExcept(plans, i);
-      const normal = planDay(day, trainees, firstYears, new Map(totals));
-      const candidate = planDay(day, trainees, firstYears, new Map(totals), id);
+      const ledger = ledgerExcept(plans, submitted, i);
+      const normal = planDay(day, trainees, firstYears, ledger.copy());
+      const candidate = planDay(day, trainees, firstYears, ledger.copy(), id);
       if (!keepsPriorities(day, candidate, normal)) continue;
       const next = plans.map((p, k) => (k === i ? candidate : p));
-      secondPass(next, days, trainees, firstYears);
-      if (totalCost(next) < cost) {
+      secondPass(next, days, trainees, firstYears, submitted);
+      if (totalCost(next, submitted) < cost) {
         next.forEach((p, k) => {
           plans[k] = p;
         });
@@ -511,10 +556,11 @@ export function planShifts(members: Member[], days: PlanDay[]): string[] {
   const trainees = new Set(members.filter((m) => m.isTrainee).map((m) => m.id));
   const firstYears = new Set(members.filter((m) => m.isFirstYear).map((m) => m.id));
 
-  const totals = new Map<number, number>();
-  const plans = days.map((day) => planDay(day, trainees, firstYears, totals));
-  secondPass(plans, days, trainees, firstYears);
-  while (tryExclusion(plans, days, trainees, firstYears)) {
+  const submitted = submittedMinutes(days);
+  const ledger = new Ledger(submitted);
+  const plans = days.map((day) => planDay(day, trainees, firstYears, ledger));
+  secondPass(plans, days, trainees, firstYears, submitted);
+  while (tryExclusion(plans, days, trainees, firstYears, submitted)) {
     // tryExclusion が plans を置き換える．
   }
 

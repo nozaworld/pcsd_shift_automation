@@ -13,13 +13,10 @@ pnpm clasp login
 
 claspがGASのプロジェクトを読み書きするには，GoogleアカウントのApps Script APIを有効にしておく必要がある．開発者は，<https://script.google.com/home/usersettings>で「Google Apps Script API」をオンにする．
 
-送り先のGASプロジェクトは，リポジトリ直下の`.clasp.json`で指定する．`scriptId`はGASエディタの「プロジェクトの設定」にある「スクリプトID」であり，`rootDir`はビルドの出力先の`dist`に固定する．
+送り先のGASプロジェクトは，リポジトリ直下の`.clasp.json`で指定する．`.clasp.json`は人ごとに手元で作り，コミットしない（`.gitignore`に入れてある）．ひな形の`.clasp.example.json`をコピーし，`scriptId`の値を，GASエディタの「プロジェクトの設定」にある「スクリプトID」に書き換える．`rootDir`はビルドの出力先の`dist`に固定しているので，書き換えない．
 
-```json
-{
-  "scriptId": "<スクリプトID>",
-  "rootDir": "dist"
-}
+```sh
+cp .clasp.example.json .clasp.json
 ```
 
 ## スプレッドシートの設定

@@ -1,0 +1,48 @@
+# TypeScript
+
+確認日: 2026-11-21．このリポジトリは，TypeScript 7.0.2（`package.json`の`typescript`）と，GASの型定義の`@types/google-apps-script` 2.0.15を使う．
+
+## 何をするものか
+
+TypeScriptは，JavaScriptに型の注釈を足した言語である．型検査器（`tsc`）が，変数や関数の引数に違う種類の値を渡していないかを，実行の前に調べる．型の注釈を取り除くと，JavaScriptとして動く．
+
+TypeScript 7は，型検査器をGo言語で書き直した版である．型検査の結果と`tsc`のオプションは，TypeScript 6と同じになるように作られており，型検査が速くなった．
+
+## このリポジトリで使う理由
+
+GASのサービスは種類が多く，メソッドの名前や返す値の種類を覚えきれない．`@types/google-apps-script`の型定義があると，`tsc`が呼び出し方の誤りを実行の前に見つける．GASは実行してみるまで誤りが分からず，実行するとメールが送られてしまうこともあるので，実行の前に見つけられることの価値が大きい．
+
+## 読むのに要る知識
+
+### 型の注釈
+
+```ts
+function addDays(date: Date, days: number): Date { ... }
+type TimeRange = { start: number; end: number };
+const memo = new Map<string, Plan>();
+```
+
+`: Date`は引数や戻り値の型，`type`は型に名前を付ける宣言，`<string, Plan>`は`Map`の鍵と値の型である．型の注釈は，ビルドで取り除かれる．
+
+### 値がないかもしれないときの書き方
+
+```ts
+const name = members.get(address)?.name;
+const hours = legend[symbol] ?? "エラー";
+```
+
+`?.`は，左の値が`undefined`か`null`ならそこで止めて`undefined`を返す．`??`は，左の値が`undefined`か`null`のときだけ右の値を使う．このリポジトリは`noUncheckedIndexedAccess`を有効にしているので，配列の要素や`Map`から取り出した値は「ないかもしれない」型になる．そのため，`?? ""`や`if (!x) continue;`の形がコードに多く出てくる．
+
+### `import`と`export`
+
+ファイルは`export`した関数や型だけを，ほかのファイルに見せる．ほかのファイルは`import`で読み込む．`import { type Member }`の`type`は，型だけを読み込むことを示す．GASは`import`と`export`を解釈しないので，ビルドが1つのファイルにまとめる（[build.md](build.md)）．
+
+### 型検査の設定
+
+型検査の設定は，リポジトリ直下の`tsconfig.json`にある．`strict`を有効にしており，型を書き漏らした値や，`null`かもしれない値の扱いの漏れを誤りにする．`pnpm typecheck`が`tsc --noEmit`で型だけを検査し，JavaScriptは出力しない．
+
+## 資料
+
+- [TypeScriptの公式のハンドブック](https://www.typescriptlang.org/docs/handbook/intro.html)
+- [TypeScript 7.0の告知](https://devblogs.microsoft.com/typescript/announcing-typescript-7-0/)
+- [tsconfigのオプションの一覧](https://www.typescriptlang.org/tsconfig/)

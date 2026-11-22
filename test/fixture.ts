@@ -5,6 +5,7 @@ import { monthDayKeyOf } from "../src/lib/date";
 import { parseTimeRanges, type TimeRange } from "../src/lib/timeRange";
 import { parseShiftReply } from "../src/reply/replyText";
 import { type Member, type PlanDay, planShifts } from "../src/schedule/plan";
+import { parseShiftCell } from "./shiftRules";
 
 // 日付名のシートの1人分の列．
 export type Column = {
@@ -106,25 +107,41 @@ function displayWidth(text: string): number {
   return width;
 }
 
-// 日付名のシートと同じ並び（日付・営業時間・メンバーごとの提出・シフト）の表を，ターミナル向けの文字列にする．
-// 1行目はメンバーの名前と学年・研修生かどうかを書く見出しである．
-export function formatTable(result: Result): string {
-  const header = [
-    "日付",
-    "営業時間",
-    ...result.columns.map(
-      (c) => `${c.member.name}(${c.grade}${c.member.isTrainee ? "・研修生" : ""})`,
-    ),
-    "シフト",
-  ];
-  const body = result.rows.map((row) => [
-    row.label,
-    row.hours,
-    ...result.columns.map((c) => c.values.get(row.key) ?? ""),
-    row.shift,
-  ]);
-  const table = [header, ...body];
-  const widths = header.map((_, i) => Math.max(...table.map((r) => displayWidth(r[i] ?? ""))));
+// a と b の重なる部分の長さ（分）を返す．
+function overlapMinutes(a: TimeRange[], b: TimeRange[]): number {
+  let minutes = 0;
+  for (const x of a) {
+    for (const y of b) minutes += Math.max(0, Math.min(x.end, y.end) - Math.max(x.start, y.start));
+  }
+  return minutes;
+}
+
+// メンバーごとの2週間の出した時間（提出のうち営業時間に重なる部分の合計）と勤務時間（分）を返す．
+// 出した時間は，割り当てが偏りを測るときの値と同じ求め方にする．勤務時間は，シフトの列の値から数える．
+function memberMinutes(result: Result): Map<string, { submitted: number; worked: number }> {
+  const minutes = new Map(result.columns.map((c) => [c.member.name, { submitted: 0, worked: 0 }]));
+  for (const row of result.rows) {
+    const hours = parseTimeRanges(row.hours);
+    if (!hours) continue;
+    for (const c of result.columns) {
+      const ranges = parseTimeRanges(c.values.get(row.key) ?? "");
+      const entry = minutes.get(c.member.name);
+      if (ranges && entry) entry.submitted += overlapMinutes(ranges, hours);
+    }
+    const cell = parseShiftCell(row.shift);
+    for (const s of [...(cell?.staff ?? []), ...(cell?.training ?? [])]) {
+      const entry = minutes.get(s.name);
+      if (entry) entry.worked += s.end - s.start;
+    }
+  }
+  return minutes;
+}
+
+// 見出しの行と，区切り線で分けた行のまとまりを，列の幅を揃えた表の文字列にする．
+// 右端の列は幅を揃えず，値の後ろに空白を足さない．
+export function renderTable(header: string[], groups: string[][][]): string {
+  const rows = [header, ...groups.flat()];
+  const widths = header.map((_, i) => Math.max(...rows.map((r) => displayWidth(r[i] ?? ""))));
   const line = (cells: string[]): string =>
     cells
       .map((cell, i) =>
@@ -132,5 +149,47 @@ export function formatTable(result: Result): string {
       )
       .join(" | ");
   const separator = widths.map((w) => "-".repeat(w)).join("-+-");
-  return [line(header), separator, ...body.map(line)].join("\n");
+  return [line(header), ...groups.flatMap((group) => [separator, ...group.map(line)])].join("\n");
+}
+
+// 結果を，ターミナル向けの2つの表の文字列にする．
+// - 提出の表: 日付名のシートと同じ並び（日付・営業時間・メンバーごとの提出）で，1行目はメンバーの名前と
+//   学年・研修生かどうかを書く見出しである．表の下には，メンバーごとの出した時間・勤務時間・
+//   採用率（勤務時間 ÷ 出した時間）の3行を足す．
+// - シフトの表: 日付とシフトの列だけを並べる．メンバーが多いと提出の表の幅がターミナルの幅を超え，
+//   シフトを提出の表の右端に置くと折り返されて読みにくいので，シフトは別の表にする．
+export function formatTable(result: Result): string {
+  const header = [
+    "日付",
+    "営業時間",
+    ...result.columns.map(
+      (c) => `${c.member.name}(${c.grade}${c.member.isTrainee ? "・研修生" : ""})`,
+    ),
+  ];
+  const body = result.rows.map((row) => [
+    row.label,
+    row.hours,
+    ...result.columns.map((c) => c.values.get(row.key) ?? ""),
+  ]);
+  const minutes = memberMinutes(result);
+  const totals = result.columns.map(
+    (c) => minutes.get(c.member.name) ?? { submitted: 0, worked: 0 },
+  );
+  const footer = [
+    ["出した時間", "", ...totals.map((t) => `${t.submitted}分`)],
+    ["勤務時間", "", ...totals.map((t) => `${t.worked}分`)],
+    [
+      "採用率",
+      "",
+      ...totals.map((t) =>
+        t.submitted === 0 ? "-" : `${Math.round((t.worked / t.submitted) * 100)}%`,
+      ),
+    ],
+  ];
+  const submissions = renderTable(header, [body, footer]);
+  const shifts = renderTable(
+    ["日付", "シフト"],
+    [result.rows.map((row) => [row.label, row.shift])],
+  );
+  return `${submissions}\n\n${shifts}`;
 }

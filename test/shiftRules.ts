@@ -14,7 +14,7 @@ type Segment = TimeRange & { name: string };
 
 // 「9:45-13:00 A，13:00-15:15 B（研修：9:45-12:45 C）」の形の値を，経験者と研修生の勤務に分けて読む．
 // この形でなければ null を返す．
-function parseShiftCell(cell: string): { staff: Segment[]; training: Segment[] } | null {
+export function parseShiftCell(cell: string): { staff: Segment[]; training: Segment[] } | null {
   const match = cell.match(/^(.*?)(?:（研修：(.*)）)?$/);
   const staff = parseSegments(match?.[1] ?? "");
   const training = match?.[2] === undefined ? [] : parseSegments(match[2]);

@@ -50,6 +50,7 @@ GASのトリガーは，GASエディタの「トリガー」の画面で手で�
 |---|---|
 | `pnpm build` | `src/`をビルドし，GASへ送るファイルを`dist/`に出力する |
 | `pnpm typecheck` | `tsc --noEmit`で型を検査する |
+| `pnpm test` | 実際の返信からシフトを作って表を表示し，割り当ての規則を守っているかを確かめる |
 | `pnpm check` | Biomeで整形・Lint・importの並びを検査する |
 | `pnpm check:fix` | Biomeで整形とimportの並べ替えを行い，直せるLintの指摘を直す |
 | `pnpm push` | ビルドしてから`clasp push`で`dist/`をGASへ送る |
@@ -70,5 +71,6 @@ README.mdはフォルダごとに置き，深いフォルダほど詳しく書�
 
 - [src/README.md](src/README.md): コードのフォルダの役割と依存の向き．各フォルダのREADME.mdへの案内もここにある
 - [scripts/README.md](scripts/README.md): 規約の検査スクリプトとGitHubの設定
+- [test/README.md](test/README.md): テストで確かめることと，名字を置き換えた返信のデータの書き方
 
 ブランチ名・コミットメッセージの規約と作業上のルールは[AGENTS.md](AGENTS.md)に書いてある．

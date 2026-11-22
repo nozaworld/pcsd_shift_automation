@@ -17,6 +17,7 @@ PCSDのメールを自動で送信するGoogle Apps Script（GAS）のリポジ�
 .claude/          Claude Codeの権限設定（settings.json），共有のskill（skills/）
 scripts/          規約の検査，GitHubの設定のシェルスクリプト
 src/              GASのコード（入口はsrc/main.ts，フォルダの役割はsrc/README.md）
+test/             Vitestのテストと，名字を置き換えた実際の返信のデータ（test/README.md）
 appsscript.json   GASのマニフェスト（ビルド時にdist/へ複製する）
 rollup.config.mjs src/からdist/を作るビルドの設定
 lefthook.yml      commit・push前に動かす検査
@@ -61,7 +62,7 @@ pnpm clasp login
 - 作業内容やコマンドは，実行前に提示し，承認を得てから実行する．
 - コミットは，このルールの例外とする．機能ごとに，私の指示なしに，適切なコメント（コミットメッセージ）をつけて適宜行うこと．コミットは作業用のブランチ（`<type>/<slug>`）上で行い，mainには直接コミットしない．
 - push・PRの作成・merge，GASへの反映（`pnpm push`・`clasp push`・`clasp deploy`）は，私の指示を受けてから行う．
-- 実装や修正を行った場合は，`pnpm check`・`pnpm typecheck`・`pnpm build`を通してから完了を報告する．GAS上で実行していない動作は，確かめたと書かない．
+- 実装や修正を行った場合は，`pnpm check`・`pnpm typecheck`・`pnpm build`・`pnpm test`を通してから完了を報告する．GAS上で実行していない動作は，確かめたと書かない．
 - rm -rfなど破壊的な操作は，疑わしい場合に，その旨を明示して報告する．
 - 長い実行ログや設定の全文は，まず必要な項目とエラーの周辺だけを読み，足りなければ範囲を広げる．
 - メールの宛先・本文の実データ（氏名・メールアドレスなど）は，AIに渡さず，コードやissueに書かない．

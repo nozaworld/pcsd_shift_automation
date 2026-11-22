@@ -1,4 +1,4 @@
-# TypeScriptコードの検査（ロックファイルの整合・Biome・型検査・ビルド）．
+# TypeScriptコードの検査（ロックファイルの整合・Biome・型検査・ビルド・テスト）．
 # mainのruleset（scripts/setup-github-repo.sh）がこのjob（code-checks）のpassをmergeの条件にしている．
 name: code-checks
 
@@ -38,3 +38,6 @@ jobs:
         run: pnpm typecheck
       - name: ビルド
         run: pnpm build
+      # 実際の返信（名字を置き換えたもの）から作ったシフトが，割り当ての規則を守っているかを確かめる
+      - name: テスト
+        run: pnpm test

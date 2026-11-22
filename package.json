@@ -10,7 +10,8 @@
   "scripts": {
     "build": "rollup -c",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run",
+    "test": "vitest run --exclude 'test/live/**'",
+    "test:live": "vitest run --dir test/live",
     "check": "biome check .",
     "check:fix": "biome check --write .",
     "push": "pnpm build && clasp push",

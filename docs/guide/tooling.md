@@ -33,7 +33,7 @@ Biomeは，コードの整形（フォーマッター）と，誤りやすい書
 
 ## Vitest
 
-Vitestは，TypeScriptのテストを動かす道具である．テストのファイル（名前が`.test.ts`で終わるファイル）を探して実行し，`expect`で書いた期待と結果が一致するかを報告する．TypeScriptを変換せずに読み込めるので，テストのためのビルドは要らない．`pnpm test`がテストを動かし，テストは`test/`にある．テストで確かめる内容は[test/README.md](../../test/README.md)に書いてある．
+Vitestは，TypeScriptのテストを動かす道具である．テストのファイル（名前が`.test.ts`で終わるファイル）を探して実行し，`expect`で書いた期待と結果が一致するかを報告する．TypeScriptを変換せずに読み込めるので，テストのためのビルドは要らない．`pnpm test`と`pnpm test:live`がテストを動かし，テストは`test/`にある．テストで確かめる内容は[test/README.md](../../test/README.md)に書いてある．
 
 Vitestは，AIエージェントの中で動いていると判定すると，成功したテストの`console.log`を表示しない．人がターミナルで実行したときとGitHub Actionsでは，`console.log`の出力が表示される．
 

@@ -6,6 +6,7 @@ export function onOpen(): void {
     .createMenu("PCSD")
     .addItem("使い方", "showUsage")
     .addItem("シフトを送る", "sendShiftScheduleFromMenu")
+    .addItem("カレンダーを作る", "createShiftCalendarFromMenu")
     .addToUi();
 }
 

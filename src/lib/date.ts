@@ -61,12 +61,30 @@ export function monthDayKey(month: number, day: number): string {
   return `${month}/${day}`;
 }
 
+// 日付の表記（例: 「12/7(月)」）から月と日を返す．
+// シートが日付として扱った値（Date）も受け付ける．日付でない値なら null を返す．
+function monthDayOf(value: unknown): { month: number; day: number } | null {
+  if (value instanceof Date) {
+    return { month: value.getMonth() + 1, day: value.getDate() };
+  }
+  const match = toHalfWidth(String(value ?? "")).match(/^\s*(\d{1,2})\/(\d{1,2})/);
+  return match ? { month: Number(match[1]), day: Number(match[2]) } : null;
+}
+
 // 日付の表記（例: 「12/7(月)」）から，日付を引くときのキーを返す．
 // シートが日付として扱った値（Date）も受け付ける．日付でない値なら null を返す．
 export function monthDayKeyOf(value: unknown): string | null {
-  if (value instanceof Date) {
-    return monthDayKey(value.getMonth() + 1, value.getDate());
-  }
-  const match = toHalfWidth(String(value ?? "")).match(/^\s*(\d{1,2})\/(\d{1,2})/);
-  return match ? monthDayKey(Number(match[1]), Number(match[2])) : null;
+  const monthDay = monthDayOf(value);
+  return monthDay ? monthDayKey(monthDay.month, monthDay.day) : null;
+}
+
+// 日付の表記（例: 「12/7(月)」）の月日のうち，base の日以降で最初の日の0:00を返す．
+// 日付の表記には年がないので，base（募集を送った日）より前の月日は翌年の日とする．日付でない値なら null を返す．
+export function dateOnOrAfter(base: Date, value: unknown): Date | null {
+  const monthDay = monthDayOf(value);
+  if (!monthDay) return null;
+  const baseDay = new Date(base.getFullYear(), base.getMonth(), base.getDate());
+  const date = new Date(base.getFullYear(), monthDay.month - 1, monthDay.day);
+  if (date < baseDay) date.setFullYear(date.getFullYear() + 1);
+  return date;
 }

@@ -10,6 +10,7 @@
 |---|---|
 | 使い方 | `showUsage`（使い方をサイドバーに表示する） |
 | シフトを送る | `sendShiftScheduleFromMenu`（`schedule/`） |
+| カレンダーを作る | `createShiftCalendarFromMenu`（`schedule/`） |
 
 メニューから呼ぶ関数も，`main.ts`でexportしておく必要がある．exportしていない関数は，ビルドの出力から除かれる．
 

@@ -1,120 +1,111 @@
-/* 英国の古典的な書物を模した配色．生成りの紙に濃紺の文字，深緑と臙脂を差し色，金茶を罫線に使う */
+/* LaTeX（jsarticle）で組んだ文書を模した見た目．白い紙に黒の文字だけを使い，
+   表題は \maketitle，見出しは番号付きの \section，表は booktabs の罫線に寄せる．
+   欧文は Latin Modern（なければ Times 系），和文は本文を明朝体，見出しをゴシック体にする． */
 :root {
-  --paper: #f7f1e3;
-  --paper-deep: #efe6d0;
-  --ink: #1f2a44;
-  --green: #1e4d3a;
-  --claret: #7a1f2b;
-  --gold: #a8874f;
+  --paper: #ffffff;
+  --ink: #000000;
+  --serif:
+    "Latin Modern Roman", "CMU Serif", "Times New Roman", "Noto Serif JP", "Hiragino Mincho ProN",
+    "Yu Mincho", serif;
+  --sans:
+    "Latin Modern Sans", "CMU Sans Serif", "Helvetica Neue", Arial, "Noto Sans JP",
+    "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+  --mono: "Latin Modern Mono", "CMU Typewriter Text", "Courier New", Courier, monospace;
 }
 body {
   margin: 0;
-  padding: 0 14px 28px;
-  font-family: "Noto Serif JP", "Hiragino Mincho ProN", "Yu Mincho", serif;
+  padding: 0 16px 28px;
+  font-family: var(--serif);
   font-size: 13px;
-  line-height: 1.8;
+  line-height: 1.75;
   color: var(--ink);
   background: var(--paper);
+  /* 見出しに番号を振る（\section の番号） */
+  counter-reset: section;
 }
+/* \maketitle のように，表題と組織名を中央に置く */
 header {
-  margin: 0 -14px 18px;
-  padding: 16px 14px 12px;
+  margin: 0 0 22px;
+  padding: 22px 0 0;
   text-align: center;
-  color: var(--paper);
-  background: var(--green);
-  border-bottom: 3px double var(--gold);
-}
-header .crest {
-  display: block;
-  font-size: 11px;
-  letter-spacing: 0.3em;
-  color: var(--gold);
 }
 header .title {
   display: block;
-  margin-top: 2px;
-  font-size: 17px;
-  font-weight: 700;
-  letter-spacing: 0.12em;
+  font-size: 20px;
+  letter-spacing: 0.1em;
 }
+header .author {
+  display: block;
+  margin-top: 8px;
+  font-size: 12px;
+  font-variant: small-caps;
+  letter-spacing: 0.08em;
+}
+/* \section：番号と見出しをゴシック体の太字で書き，飾りは付けない */
 h2 {
-  margin: 26px 0 8px;
-  padding: 0 0 4px;
+  margin: 24px 0 8px;
+  font-family: var(--sans);
   font-size: 14.5px;
   font-weight: 700;
-  letter-spacing: 0.06em;
-  color: var(--green);
-  border-bottom: 3px double var(--gold);
+  line-height: 1.5;
+  counter-increment: section;
 }
 h2::before {
-  content: "❦";
-  margin-right: 6px;
-  color: var(--claret);
+  content: counter(section);
+  margin-right: 1em;
 }
 header + h2 {
   margin-top: 0;
 }
-p,
+/* 本文の段落は両端揃えにし，先頭を1字下げる */
+p {
+  margin: 0;
+  text-align: justify;
+  text-indent: 1em;
+}
 ol,
 ul {
   margin: 6px 0;
+  padding-left: 2em;
 }
-ol,
-ul {
-  padding-left: 20px;
+li {
+  text-align: justify;
 }
-li::marker {
-  color: var(--claret);
-}
+/* booktabs：上下に太い罫線，見出しの行の下に細い罫線を引き，縦の罫線と塗りは使わない */
 table {
   width: 100%;
-  margin: 8px 0;
+  margin: 10px 0;
   border-collapse: collapse;
-  border-top: 2px solid var(--ink);
-  border-bottom: 2px solid var(--ink);
+  border-top: 1.5px solid var(--ink);
+  border-bottom: 1.5px solid var(--ink);
 }
 th,
 td {
-  padding: 5px 6px;
+  padding: 4px 6px;
   text-align: left;
   vertical-align: top;
-  border-bottom: 1px solid var(--gold);
+}
+th {
+  font-weight: 400;
+  border-bottom: 0.75px solid var(--ink);
 }
 /* setting シートの項目名は，狭いサイドバーでも途中で折り返さない */
 table.keys th:first-child,
 table.keys td:first-child {
   white-space: nowrap;
 }
-th {
-  font-weight: 700;
-  color: var(--paper);
-  background: var(--ink);
-}
-tr:nth-child(odd) td {
-  background: var(--paper-deep);
-}
+/* \texttt：等幅の字体だけで示し，枠と背景は付けない */
 code {
-  padding: 0 3px;
-  font-family: "SFMono-Regular", Menlo, monospace;
-  font-size: 11.5px;
-  color: var(--claret);
-  background: var(--paper-deep);
-  border: 1px solid #ddd0b0;
-  border-radius: 2px;
+  font-family: var(--mono);
+  font-size: 12.5px;
 }
-/* 注意書きは枠で囲まず，先頭に「※」を付ける．2行目以降は「※」の後ろにそろえる */
+/* 注意書きは \small で書き，先頭に「※」を付ける．2行目以降は「※」の後ろにそろえる */
 .note {
   margin: 8px 0;
   padding-left: 1em;
+  font-size: 12px;
   text-indent: -1em;
 }
 .note::before {
   content: "※";
-}
-footer {
-  margin-top: 28px;
-  text-align: center;
-  font-size: 11px;
-  letter-spacing: 0.3em;
-  color: var(--gold);
 }

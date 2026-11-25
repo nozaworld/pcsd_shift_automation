@@ -1,13 +1,13 @@
 // 日付名のシート（例: 「2026/11/19」）の形と読み書き．
 // 送信のたびに1枚作り，返信の集計とシフトの作成・送信がこのシートを使う．
-// - 1行目: メンバーの列は苗字，シフトの列は「シフト」．
-// - 2行目: A 列「日付」，B 列「営業時間」，メンバーの列はメールアドレス．
+// - 1行目（見出し）: A 列「日付」，B 列「営業時間」，メンバーの列は苗字，シフトの列は「シフト」．
+// - 2行目: メンバーの列はメールアドレス．A 列・B 列・シフトの列は空．
 // - 3行目以降: A 列が日付（例: 「12/7(月)」），B 列が営業時間，メンバーの列が各人の提出，シフトの列がシフト．
 
 import { formatDate, formatMonthDayWithWeekday, monthDayKeyOf } from "../lib/date";
 import { errorMessage } from "../lib/error";
 import { normalizeCellText } from "../lib/format";
-import { createSheet, writeColumn } from "./sheet";
+import { createSheet, getSheet } from "./sheet";
 
 type Sheet = GoogleAppsScript.Spreadsheet.Sheet;
 
@@ -31,14 +31,20 @@ export function dateSheetName(sentAt: Date): string {
   return formatDate(sentAt, "yyyy/MM/dd");
 }
 
-// 日付名のシートを作り，A 列に日付，B 列に営業時間を書く．
+// 日付名のシートを作り，1行目に見出しを，3行目から A 列に日付，B 列に営業時間を書く．
 export function createDateSheet(name: string, days: { date: Date; hours: string }[]): void {
   createSheet(name);
-  const dates = ["日付", ...days.map(({ date }) => formatMonthDayWithWeekday(date))];
-  const hours = ["営業時間", ...days.map((day) => day.hours)];
-  // 2行目の見出しから書く．
-  writeColumn(name, DATE_COLUMN, dates.map(normalizeCellText));
-  writeColumn(name, HOURS_COLUMN, hours.map(normalizeCellText));
+  const sheet = getSheet(name);
+  // 見出しは，メンバーの苗字と「シフト」と同じ1行目に書く．
+  sheet.getRange(NAME_ROW, DATE_COLUMN, 1, 2).setValues([["日付", "営業時間"]]);
+  sheet
+    .getRange(FIRST_DAY_ROW, DATE_COLUMN, days.length, 2)
+    .setValues(
+      days.map(({ date, hours }) => [
+        normalizeCellText(formatMonthDayWithWeekday(date)),
+        normalizeCellText(hours),
+      ]),
+    );
 }
 
 // 日付の行がなければ例外を投げ，日付の行の数を返す．

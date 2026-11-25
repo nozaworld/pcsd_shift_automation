@@ -22,9 +22,3 @@ export function createSheet(sheetName: string): GoogleAppsScript.Spreadsheet.She
     return undefined;
   }
 }
-
-// シート sheetName の column 列目に，2行目から values を縦に並べて書き込む．
-export function writeColumn(sheetName: string, column: number, values: string[]): void {
-  const range = getSheet(sheetName).getRange(2, column, values.length, 1);
-  range.setValues(values.map((value) => [value]));
-}

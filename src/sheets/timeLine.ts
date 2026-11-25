@@ -69,6 +69,19 @@ export function findLatestSentMail(): LatestSentMail {
   return latest;
 }
 
+// timeLine シートから，作ったシフトを送った（H 列に記録がある）募集の送信日時をすべて返す．
+export function findShiftSentMailDates(): Date[] {
+  const data = getSheet(TIME_LINE_SHEET_NAME).getDataRange().getValues();
+  const dates: Date[] = [];
+  // 1行目は見出しなので2行目から調べる．
+  for (const row of data.slice(1)) {
+    const sentAt: unknown = row[SENT_AT_COLUMN - 1];
+    const shiftSentAt: unknown = row[SHIFT_SENT_AT_COLUMN - 1];
+    if (sentAt instanceof Date && shiftSentAt instanceof Date) dates.push(sentAt);
+  }
+  return dates;
+}
+
 // timeLine シートの row 行目に，最後に書き込んだ返信の受信日時を記録する．
 export function recordCollectedAt(row: number, collectedAt: Date): void {
   getSheet(TIME_LINE_SHEET_NAME).getRange(row, COLLECTED_AT_COLUMN).setValue(collectedAt);

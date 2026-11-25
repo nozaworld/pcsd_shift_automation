@@ -6,6 +6,7 @@ import { readSettings } from "../sheets/settings";
 import { getSheet } from "../sheets/sheet";
 import { findLatestSentMail, type LatestSentMail, recordShiftSentAt } from "../sheets/timeLine";
 import { buildShiftScheduleMail, findStaffGaps } from "./scheduleMailText";
+import { registerShiftCalendar } from "./shiftCalendar";
 
 // latest の募集の日付名のシートから「シフト」の列を読み，募集のスレッドへの返信として送る．
 // 送った日時を timeLine シートに記録する．「シフト」の列がなければ例外を投げる．
@@ -36,6 +37,8 @@ export function sendShiftSchedule(latest: LatestSentMail): void {
   first.reply(buildShiftScheduleMail(days), { cc: recipientEmail });
   console.log("シフトを送信しました。");
   recordShiftSentAt(latest.row, new Date());
+  // 送った内容をカレンダーに登録する．登録に失敗しても送信は終わっているので，警告だけ残す．
+  registerShiftCalendar(latest.sentAt);
 }
 
 // 「PCSD」メニューの「シフトを送る」から呼ぶ．最新の募集のシフトを，その時点の内容で送る．

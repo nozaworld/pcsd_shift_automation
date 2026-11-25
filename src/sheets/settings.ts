@@ -50,6 +50,27 @@ export function readShiftAutoSend(): boolean {
   return value === true;
 }
 
+// シフトを書くカレンダーの ID の項目名．
+const CALENDAR_ID_NAME = "カレンダーID";
+
+// setting シートの「カレンダーID」を読む．項目がないか値が空なら空の文字列を返す．
+// シフトの送信を止めないよう，readSettings とは別に読む．
+export function readCalendarId(): string {
+  return String(readSettingTable().get(CALENDAR_ID_NAME) ?? "").trim();
+}
+
+// setting シートの「カレンダーID」の行の B 列に id を書く．行がなければ最終行の次に足す．
+export function writeCalendarId(id: string): void {
+  const sheet = getSheet(SETTING_SHEET_NAME);
+  const names = sheet.getRange(1, 1, Math.max(sheet.getLastRow(), 1), 1).getValues();
+  // 1行目は見出しなので2行目から探す．
+  const index = names.findIndex(
+    ([name], i) => i > 0 && String(name ?? "").trim() === CALENDAR_ID_NAME,
+  );
+  const row = index === -1 ? sheet.getLastRow() + 1 : index + 1;
+  sheet.getRange(row, 1, 1, 2).setValues([[CALENDAR_ID_NAME, id]]);
+}
+
 // setting シートから設定値を読む．足りない項目があれば例外を投げる．
 export function readSettings(): Settings {
   const table = readSettingTable();

@@ -1,7 +1,12 @@
 // シフトの割り当て：営業時間と各メンバーの提出から，日ごとのシフトを決める．
 // GAS の機能を使わないので，手元の Node.js でも動作を確かめられる．
 
-import { formatTime, parseTimeRanges, type TimeRange } from "../lib/timeRange";
+import {
+  DEFAULT_SHIFT_MARGIN_MINUTES,
+  formatTime,
+  parseTimeRanges,
+  type TimeRange,
+} from "../lib/timeRange";
 
 export type Member = {
   // メンバーを区別する番号（日付名のシートの列など）．
@@ -27,10 +32,10 @@ type Assignment = { memberId: number; start: number; end: number; filler?: boole
 const SLOT_MINUTES = 15;
 // 1回の勤務の最短の長さ．
 const MIN_SHIFT_MINUTES = 90;
-// 通常の営業の日のシフトの時間（開店10:00の15分前から閉店15:00の15分後まで）．
-// これより始まりが遅いか終わりが早い日を，短縮営業の日とする．
-const NORMAL_START = 9 * 60 + 45;
-const NORMAL_END = 15 * 60 + 15;
+// 通常の営業の日の開店と閉店の時刻．この時刻に営業時間の余白を足したシフトの時間より，
+// 始まりが遅いか終わりが早い日を，短縮営業の日とする．
+const NORMAL_OPEN = 10 * 60;
+const NORMAL_CLOSE = 15 * 60;
 // 1つの時間帯の割り当てで比べる候補の人数の上限．人数が多いと計算が増えるので，
 // 割り当てた時間が少ない順にこの人数までを候補にする．
 const MAX_CANDIDATES = 12;
@@ -361,6 +366,7 @@ function planDay(
   trainees: Set<number>,
   firstYears: Set<number>,
   ledger: Ledger,
+  marginMinutes: number,
   excluded?: number,
 ): DayPlan {
   const ranges = parseTimeRanges(day.hours);
@@ -376,7 +382,10 @@ function planDay(
   const staff: Assignment[] = [];
   const first = ranges[0];
   const last = ranges[ranges.length - 1];
-  const isShortDay = !!first && !!last && (first.start > NORMAL_START || last.end < NORMAL_END);
+  const isShortDay =
+    !!first &&
+    !!last &&
+    (first.start > NORMAL_OPEN - marginMinutes || last.end < NORMAL_CLOSE + marginMinutes);
   // 短縮営業の日は，営業時間の全体に入れる経験者がいれば，その1人に全体を任せる．
   const wholeDay = isShortDay
     ? experienced
@@ -494,12 +503,19 @@ function secondPass(
   trainees: Set<number>,
   firstYears: Set<number>,
   submitted: Map<number, number>,
+  marginMinutes: number,
 ): void {
   let changed = true;
   while (changed) {
     changed = false;
     days.forEach((day, i) => {
-      const replanned = planDay(day, trainees, firstYears, ledgerExcept(plans, submitted, i));
+      const replanned = planDay(
+        day,
+        trainees,
+        firstYears,
+        ledgerExcept(plans, submitted, i),
+        marginMinutes,
+      );
       const next = plans.map((plan, k) => (k === i ? replanned : plan));
       if (totalCost(next, submitted) < totalCost(plans, submitted)) {
         plans[i] = replanned;
@@ -518,6 +534,7 @@ function tryExclusion(
   trainees: Set<number>,
   firstYears: Set<number>,
   submitted: Map<number, number>,
+  marginMinutes: number,
 ): boolean {
   const cost = totalCost(plans, submitted);
   for (const [i, day] of days.entries()) {
@@ -528,11 +545,11 @@ function tryExclusion(
     );
     for (const id of ids) {
       const ledger = ledgerExcept(plans, submitted, i);
-      const normal = planDay(day, trainees, firstYears, ledger.copy());
-      const candidate = planDay(day, trainees, firstYears, ledger.copy(), id);
+      const normal = planDay(day, trainees, firstYears, ledger.copy(), marginMinutes);
+      const candidate = planDay(day, trainees, firstYears, ledger.copy(), marginMinutes, id);
       if (!keepsPriorities(day, candidate, normal)) continue;
       const next = plans.map((p, k) => (k === i ? candidate : p));
-      secondPass(next, days, trainees, firstYears, submitted);
+      secondPass(next, days, trainees, firstYears, submitted, marginMinutes);
       if (totalCost(next, submitted) < cost) {
         next.forEach((p, k) => {
           plans[k] = p;
@@ -551,16 +568,21 @@ function tryExclusion(
 //   採るのは偏りが小さくなるときだけなので，繰り返しは必ず止まる．
 // - 営業時間が時間の形でない日（休業など）は，営業時間の文字列をそのまま返す．
 // - 経験者が1人も入れない日は「なし」を返す．
-export function planShifts(members: Member[], days: PlanDay[]): string[] {
+// marginMinutes は営業時間の余白（分）で，短縮営業の日を見分けるのに使う．
+export function planShifts(
+  members: Member[],
+  days: PlanDay[],
+  marginMinutes: number = DEFAULT_SHIFT_MARGIN_MINUTES,
+): string[] {
   const names = new Map(members.map((m) => [m.id, m.name]));
   const trainees = new Set(members.filter((m) => m.isTrainee).map((m) => m.id));
   const firstYears = new Set(members.filter((m) => m.isFirstYear).map((m) => m.id));
 
   const submitted = submittedMinutes(days);
   const ledger = new Ledger(submitted);
-  const plans = days.map((day) => planDay(day, trainees, firstYears, ledger));
-  secondPass(plans, days, trainees, firstYears, submitted);
-  while (tryExclusion(plans, days, trainees, firstYears, submitted)) {
+  const plans = days.map((day) => planDay(day, trainees, firstYears, ledger, marginMinutes));
+  secondPass(plans, days, trainees, firstYears, submitted, marginMinutes);
+  while (tryExclusion(plans, days, trainees, firstYears, submitted, marginMinutes)) {
     // tryExclusion が plans を置き換える．
   }
 

@@ -1,12 +1,13 @@
 // シフトの返信の集計：シフト提出依頼メールへの返信を読み，日付名のシートに各メンバーのシフトを書く．
 // 毎時のトリガーで動かし，返信の受付の間だけ処理する．
 
+import { submissionDeadline } from "../lib/date";
 import { dateSheetName, writeMemberShifts } from "../sheets/dateSheet";
 import { readMembers } from "../sheets/members";
-import { readSettings } from "../sheets/settings";
+import { readScheduleSettings, readSettings } from "../sheets/settings";
 import { getSheet } from "../sheets/sheet";
 import { findLatestSentMail, type LatestSentMail, recordCollectedAt } from "../sheets/timeLine";
-import { parseAddress, parseShiftReply, replyDeadline } from "./replyText";
+import { parseAddress, parseShiftReply } from "./replyText";
 
 // 返信の差出人のアドレスを返す．Google グループは差出人をグループのアドレスに書き換えることがあるので，
 // 差出人がグループ（宛先）のアドレスなら，Reply-To のアドレスを使う．
@@ -22,7 +23,7 @@ function senderAddress(message: GoogleAppsScript.Gmail.GmailMessage, listAddress
 export function collectShiftReplies(): void {
   const now = new Date();
   const latest = findLatestSentMail();
-  const deadline = replyDeadline(latest.sentAt);
+  const deadline = submissionDeadline(latest.sentAt, readScheduleSettings().deadline);
   if (now < latest.sentAt || now > deadline) {
     console.log("返信の受付の時間外なので，何もしません。");
     return;
@@ -31,7 +32,8 @@ export function collectShiftReplies(): void {
 }
 
 // latest の募集のスレッドから，前回より後で until までに届いた返信を読み，日付名のシートに書く．
-export function writeRepliesUntil(latest: LatestSentMail, until: Date): void {
+// 書いた返信の数を返す．締めの2回目は，この数でシフトを作り直すかを決める．
+export function writeRepliesUntil(latest: LatestSentMail, until: Date): number {
   if (latest.threadId === "") {
     throw new Error(`timeLine シートの ${latest.row} 行目にスレッドIDがありません。`);
   }
@@ -55,9 +57,10 @@ export function writeRepliesUntil(latest: LatestSentMail, until: Date): void {
     .sort((a, b) => a.getDate().getTime() - b.getDate().getTime());
   if (replies.length === 0) {
     console.log("新しい返信はありません。");
-    return;
+    return 0;
   }
 
+  let written = 0;
   for (const message of replies) {
     const address = senderAddress(message, recipientEmail);
     const shifts = parseShiftReply(message.getPlainBody());
@@ -70,6 +73,7 @@ export function writeRepliesUntil(latest: LatestSentMail, until: Date): void {
       console.warn(`${address} は employeeID シートにないので，苗字なしで登録します。`);
     }
     writeMemberShifts(sheet, address, name, shifts);
+    written++;
     console.log(`${address} のシフトを書き込みました。`);
   }
 
@@ -77,4 +81,5 @@ export function writeRepliesUntil(latest: LatestSentMail, until: Date): void {
   if (lastReply) {
     recordCollectedAt(latest.row, new Date(lastReply.getDate().getTime()));
   }
+  return written;
 }

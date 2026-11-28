@@ -1,10 +1,11 @@
-// シフト提出依頼メール：翌週月曜日から平日10日分の営業時間を送り，シフトの提出を依頼する．
+// シフト提出依頼メール：基準日（今日の7日後）以降の最初の月曜日から平日10日分の営業時間を送り，
+// シフトの提出を依頼する．
 
-import { addDays, isSendWeek, isWeekend, mondayOnOrAfter } from "../lib/date";
+import { addDays, isSendWeek, isWeekend, mondayOnOrAfter, submissionDeadline } from "../lib/date";
 import { errorMessage } from "../lib/error";
 import { createDateSheet, dateSheetName } from "../sheets/dateSheet";
-import { readSettings } from "../sheets/settings";
-import { recordSentMail } from "../sheets/timeLine";
+import { readScheduleSettings, readSettings } from "../sheets/settings";
+import { hasSentMailOn, recordSentMail } from "../sheets/timeLine";
 import { fetchIrregularLectureDays } from "./lectureCalendar";
 import { buildShiftRequestMail, hasWorkDay } from "./requestMailText";
 import { fetchShopSchedule, NO_SCHEDULE_INFO, scheduleKey } from "./shopSchedule";
@@ -14,9 +15,6 @@ const SHIFT_DAY_COUNT = 10;
 
 // 基準日を実際の日付の何日後にするか．
 const BASE_DATE_OFFSET_DAYS = 7;
-
-// 提出期限を基準日の何日前にするか（実際の日付の2日後になる）．
-const DEADLINE_DAYS_BEFORE_BASE = 5;
 
 // start から土日を飛ばして平日を count 日分並べる．
 function listWeekdays(start: Date, count: number): Date[] {
@@ -34,10 +32,13 @@ function listWeekdays(start: Date, count: number): Date[] {
 export function sendShiftRequestEmail(): void {
   // 設定値が足りなければ，ここで例外を投げてメールを送らずに止まる．
   const { recipientEmail, autoSend } = readSettings();
+  const settings = readScheduleSettings();
 
-  const baseDate = addDays(new Date(), BASE_DATE_OFFSET_DAYS);
+  const now = new Date();
+  // 募集の期間は，基準日以降で最初の月曜日から始まる．
+  const periodStart = mondayOnOrAfter(addDays(now, BASE_DATE_OFFSET_DAYS));
 
-  if (!isSendWeek(baseDate)) {
+  if (!isSendWeek(periodStart)) {
     console.log("今週はシフト提出依頼メール送信の週ではありません。スキップします。");
     return;
   }
@@ -45,10 +46,13 @@ export function sendShiftRequestEmail(): void {
     console.log("シフト依頼自動送信がオフになっています。");
     return;
   }
+  if (hasSentMailOn(now)) {
+    console.log("今日はシフト提出依頼メールをもう送っているので，送りません。");
+    return;
+  }
 
-  // 基準日以降で最初の月曜日から平日を並べる．
-  const dates = listWeekdays(mondayOnOrAfter(baseDate), SHIFT_DAY_COUNT);
-  const schedule = fetchShopSchedule(dates);
+  const dates = listWeekdays(periodStart, SHIFT_DAY_COUNT);
+  const schedule = fetchShopSchedule(dates, settings.marginMinutes);
   const shiftDays = dates.map((date) => ({
     date,
     shiftInfo: schedule[scheduleKey(date)] ?? NO_SCHEDULE_INFO,
@@ -62,10 +66,12 @@ export function sendShiftRequestEmail(): void {
   const lastDate = dates[dates.length - 1];
   const irregularDays = firstDate && lastDate ? fetchIrregularLectureDays(firstDate, lastDate) : [];
 
+  // 受付の終わりと同じ計算で期限を求める．送る直前の時刻から求めるので，送った時刻から求める
+  // 受付の終わりと一致する（送る間に期限の時刻をまたぐ場合を除く）．
   const { subject, body } = buildShiftRequestMail(
     shiftDays,
     irregularDays,
-    addDays(baseDate, -DEADLINE_DAYS_BEFORE_BASE),
+    submissionDeadline(now, settings.deadline),
   );
 
   try {
@@ -78,7 +84,7 @@ export function sendShiftRequestEmail(): void {
 
     recordSentMail({
       subject,
-      // 送信者には，スクリプトを実行しているアカウント（トリガーの持ち主）を記録する．
+      // 送信者には，スクリプトを実行しているアカウント（トリガーを設定した人，実行者）を記録する．
       sender: Session.getEffectiveUser().getEmail(),
       recipient: recipientEmail,
       sentAt,

@@ -4,8 +4,38 @@ import { toHalfWidth } from "./format";
 
 const WEEKDAYS_JA = ["日", "月", "火", "水", "木", "金", "土"];
 
-// 2週間に1回の送信周期の起点．この日を含む週から数えて偶数週目に送信する．
-const SEND_CYCLE_ORIGIN = new Date(Date.UTC(2025, 6, 31, 0, 0, 0));
+// 2週間に1回の募集の周期の起点（月曜日）．募集の期間が，この日から数えて偶数週目の月曜日に
+// 始まるときだけ，シフト提出依頼メールを送る．2025/7/24（木）に送った募集の期間がこの日に始まる．
+const SEND_CYCLE_ORIGIN = new Date(2025, 7, 4);
+
+// 曜日の書き方（「日」「日曜」「日曜日」）から，曜日の番号（日曜日が0）を返す．読めなければ null を返す．
+export function parseWeekday(text: string): number | null {
+  const match = toHalfWidth(text)
+    .trim()
+    .match(/^([日月火水木金土])(?:曜日?)?$/);
+  return match ? WEEKDAYS_JA.indexOf(match[1] ?? "") : null;
+}
+
+// after より後で最初の，曜日が weekday（日曜日が0）で時刻が hour:00 の日時を返す．
+export function nextWeekdayHour(after: Date, weekday: number, hour: number): Date {
+  for (let i = 0; i <= 7; i++) {
+    const candidate = addDays(after, i);
+    candidate.setHours(hour, 0, 0, 0);
+    if (candidate.getDay() === weekday && candidate > after) return candidate;
+  }
+  // 8日のうちに必ず当てはまる日時があるので，ここには来ない．
+  throw new Error(`曜日 ${weekday} の ${hour} 時が見つかりません。`);
+}
+
+// 依頼メールを sentAt に送った募集の提出期限（返信の受付の終わり）を返す．
+// 送信の後で最初の，曜日と時が deadline（setting シートの「提出期限の曜日」「提出期限の時」）の日時である．
+// メールに書く期限・返信の集計・募集の締めは，どれもこの関数で期限を求める．
+export function submissionDeadline(
+  sentAt: Date,
+  deadline: { weekday: number; hour: number },
+): Date {
+  return nextWeekdayHour(sentAt, deadline.weekday, deadline.hour);
+}
 
 // date から days 日ずらした日付を新しく作って返す（date は変更しない）．
 export function addDays(date: Date, days: number): Date {
@@ -39,17 +69,20 @@ export function mondayOnOrAfter(date: Date): Date {
   return addDays(date, (1 + 7 - date.getDay()) % 7);
 }
 
-// date が，送信周期の起点から数えて偶数週目にあたるかを返す．
-// シフト提出依頼メールは2週間に1回送るため，偶数週目だけ送信する．
-export function isSendWeek(date: Date): boolean {
-  const diffDays = Math.floor(
-    (date.getTime() - SEND_CYCLE_ORIGIN.getTime()) / (1000 * 60 * 60 * 24),
+// 募集の期間が始まる月曜日 periodStart が，周期の起点から数えて偶数週目にあたるかを返す．
+// シフト提出依頼メールは2週間に1回送るため，偶数週目に始まる期間の募集だけを送る．
+// 期間の始まりで判定するので，送る曜日を変えても，送る週と募集の期間は変わらない．
+export function isSendWeek(periodStart: Date): boolean {
+  const day = new Date(periodStart.getFullYear(), periodStart.getMonth(), periodStart.getDate());
+  // 0:00どうしの差なので，夏時間のない時間帯では1日の倍数になる．
+  const diffDays = Math.round(
+    (day.getTime() - SEND_CYCLE_ORIGIN.getTime()) / (1000 * 60 * 60 * 24),
   );
   const passedWeeks = Math.floor(diffDays / 7);
   const result = passedWeeks % 2 === 0;
 
   console.log(
-    `基準日: ${date.toLocaleDateString()}，経過日数: ${diffDays}日，経過週数: ${passedWeeks}週`,
+    `期間の始まり: ${day.toLocaleDateString()}，経過日数: ${diffDays}日，経過週数: ${passedWeeks}週`,
   );
   console.log(`送信する週か（偶数週か）: ${result}`);
 

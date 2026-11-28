@@ -2,6 +2,7 @@
 
 import { formatDate } from "../lib/date";
 import { errorMessage } from "../lib/error";
+import { DEFAULT_SHIFT_MARGIN_MINUTES } from "../lib/timeRange";
 import { hoursToShiftInfo, parseLegend } from "./shopHours";
 
 const SHOP_SCHEDULE_URL_BASE = "https://www.nucoop.jp/shop/schedule_";
@@ -23,8 +24,11 @@ export function scheduleKey(date: Date): string {
 
 // dates を含む月の営業予定のページを取得し，scheduleKey からシフトの時間への対応を返す．
 // シフトの時間は，その月のページの凡例に書かれた営業時間から求める．凡例にない記号の日は「エラー」にする．
-// 取得や解析に失敗した月は，ログを出して飛ばす．
-export function fetchShopSchedule(dates: Date[]): Record<string, string> {
+// marginMinutes は営業時間の余白（分）．取得や解析に失敗した月は，ログを出して飛ばす．
+export function fetchShopSchedule(
+  dates: Date[],
+  marginMinutes: number = DEFAULT_SHIFT_MARGIN_MINUTES,
+): Record<string, string> {
   const schedule: Record<string, string> = {};
 
   const months = new Set(dates.map((date) => formatDate(date, "yyyyMM")));
@@ -44,7 +48,7 @@ export function fetchShopSchedule(dates: Date[]): Record<string, string> {
       for (const [, day = "", symbol = ""] of tableHtml.matchAll(DAY_REGEX)) {
         const hours = legend[symbol];
         schedule[scheduleKey(new Date(year, monthIndex, Number(day)))] =
-          hours === undefined ? "エラー" : hoursToShiftInfo(hours);
+          hours === undefined ? "エラー" : hoursToShiftInfo(hours, marginMinutes);
       }
     } catch (e) {
       console.error(`URL: ${url} の取得または解析に失敗しました: ${errorMessage(e)}`);

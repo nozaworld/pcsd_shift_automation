@@ -2,6 +2,7 @@
 // 列は B: 件名，C: 送信者，D: 宛先，E: 送信日時，F: スレッドID，
 // G: 返信の集計で最後に書き込んだ返信の受信日時，H: 作ったシフトを送った日時 で，1行目は見出しとする．
 
+import { formatDate } from "../lib/date";
 import { getSheet } from "./sheet";
 
 const TIME_LINE_SHEET_NAME = "timeLine";
@@ -67,6 +68,18 @@ export function findLatestSentMail(): LatestSentMail {
     throw new Error("timeLine シートに送信日時の記録がありません。");
   }
   return latest;
+}
+
+// timeLine シートに，date と同じ日に送ったシフト提出依頼メールの記録があれば true を返す．
+// 別のアカウントのトリガーが残っていても，同じ日に依頼メールを2通送らないために使う．
+export function hasSentMailOn(date: Date): boolean {
+  const day = formatDate(date, "yyyyMMdd");
+  const data = getSheet(TIME_LINE_SHEET_NAME).getDataRange().getValues();
+  // 1行目は見出しなので2行目から調べる．
+  return data.slice(1).some((row) => {
+    const sentAt: unknown = row[SENT_AT_COLUMN - 1];
+    return sentAt instanceof Date && formatDate(sentAt, "yyyyMMdd") === day;
+  });
 }
 
 // timeLine シートから，作ったシフトを送った（H 列に記録がある）募集の送信日時をすべて返す．

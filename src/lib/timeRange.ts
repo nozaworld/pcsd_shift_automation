@@ -4,6 +4,10 @@
 // 時刻は0:00からの分で表す．
 export type TimeRange = { start: number; end: number };
 
+// シフトの時間を，営業時間の開店の何分前から閉店の何分後までにするか（setting シートの
+// 「営業時間の余白（分）」）の初めの値．setting シートに項目がないときと，テストで使う．
+export const DEFAULT_SHIFT_MARGIN_MINUTES = 15;
+
 // 1つの時間帯．例: 「9:45-15:15」．
 const TIME_RANGE = String.raw`\d{1,2}:\d{2}-\d{1,2}:\d{2}`;
 // 「/」でつないだ時間帯の並び．

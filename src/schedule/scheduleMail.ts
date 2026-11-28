@@ -1,7 +1,7 @@
 // 作ったシフトの送信：日付名のシートの「シフト」の列を，募集のスレッドへの返信として送る．
 
 import { errorMessage } from "../lib/error";
-import { dateSheetName, findShiftColumn, readShiftColumn } from "../sheets/dateSheet";
+import { dateSheetName, hasShiftPlan, readShiftColumn } from "../sheets/dateSheet";
 import { readSettings } from "../sheets/settings";
 import { getSheet } from "../sheets/sheet";
 import { findLatestSentMail, type LatestSentMail, recordShiftSentAt } from "../sheets/timeLine";
@@ -13,8 +13,8 @@ import { registerShiftCalendar } from "./shiftCalendar";
 export function sendShiftSchedule(latest: LatestSentMail): void {
   const sheet = getSheet(dateSheetName(latest.sentAt));
   const days = readShiftColumn(sheet);
-  if (days === null) {
-    throw new Error(`シート ${sheet.getName()} に「シフト」の列がありません。`);
+  if (days === null || !hasShiftPlan(sheet)) {
+    throw new Error(`シート ${sheet.getName()} の「シフト」の列にシフトがありません。`);
   }
 
   if (latest.threadId === "") {
@@ -47,8 +47,8 @@ export function sendShiftScheduleFromMenu(): void {
   try {
     const latest = findLatestSentMail();
     const sheet = getSheet(dateSheetName(latest.sentAt));
-    if (findShiftColumn(sheet) === null) {
-      ui.alert(`シート ${sheet.getName()} に「シフト」の列がないので，送りません。`);
+    if (!hasShiftPlan(sheet)) {
+      ui.alert(`シート ${sheet.getName()} の「シフト」の列にシフトがないので，送りません。`);
       return;
     }
     if (latest.shiftSentAt) {

@@ -28,11 +28,11 @@ function parseDay(name: string, value: string): Date {
 
 // 期間．指定がなければ，今月の1日から来月の末日までにする．
 const today = new Date();
-const from = process.env.FROM
-  ? parseDay("FROM", process.env.FROM)
+const from = process.env["FROM"]
+  ? parseDay("FROM", process.env["FROM"])
   : new Date(today.getFullYear(), today.getMonth(), 1);
-const to = process.env.TO
-  ? parseDay("TO", process.env.TO)
+const to = process.env["TO"]
+  ? parseDay("TO", process.env["TO"])
   : new Date(today.getFullYear(), today.getMonth() + 2, 0);
 
 const weekdays: Date[] = [];

@@ -1,6 +1,6 @@
 # TypeScript
 
-確認日: 2026-11-21．このリポジトリは，TypeScript 7.0.2（`package.json`の`typescript`）と，GASの型定義の`@types/google-apps-script` 2.0.15を使う．
+確認日: 2026-11-28．このリポジトリは，TypeScript 7.0.2（`package.json`の`typescript`）と，GASの型定義の`@types/google-apps-script` 2.0.15を使う．
 
 ## 何をするものか
 
@@ -39,7 +39,7 @@ const hours = legend[symbol] ?? "エラー";
 
 ### 型検査の設定
 
-型検査の設定は，リポジトリ直下の`tsconfig.json`にある．`strict`を有効にしており，型を書き漏らした値や，`null`かもしれない値の扱いの漏れを誤りにする．`pnpm typecheck`が`tsc --noEmit`で型だけを検査し，JavaScriptは出力しない．
+型検査の設定は，リポジトリ直下の`tsconfig.json`にある．`strict`を有効にしており，型を書き漏らした値や，`null`かもしれない値の扱いの漏れを誤りにする．`strict`のほかに，`@tsconfig/strictest`に含まれる型の検査のオプションも有効にしている．たとえば，`noUnusedLocals`は使っていない変数を，`noImplicitReturns`は値を返さない道筋がある関数を，`noPropertyAccessFromIndexSignature`は任意のキーを持てる型（`process.env`など）の値を`.`で読むことを誤りにする．任意のキーを持てる型の値は`process.env["FROM"]`の形で読み，キーがないかもしれないことを書き方で示す．`pnpm typecheck`が`tsc --noEmit`で型だけを検査し，JavaScriptは出力しない．
 
 ## 資料
 

@@ -1,12 +1,39 @@
 // 作ったシフトの送信：日付名のシートの「シフト」の列を，募集のスレッドへの返信として送る．
+// 自動送信がオフのときは，送る前にシフト担当へ確認を求めるメールを送る．
 
 import { errorMessage } from "../lib/error";
 import { dateSheetName, hasShiftPlan, readShiftColumn } from "../sheets/dateSheet";
+import { readShiftManagerAddresses } from "../sheets/members";
 import { readSettings } from "../sheets/settings";
 import { getSheet } from "../sheets/sheet";
 import { findLatestSentMail, type LatestSentMail, recordShiftSentAt } from "../sheets/timeLine";
-import { buildShiftScheduleMail, findStaffGaps } from "./scheduleMailText";
+import { buildConfirmMail, buildShiftScheduleMail, findStaffGaps } from "./scheduleMailText";
 import { registerShiftCalendar } from "./shiftCalendar";
+
+// latest の募集のシフトについて，employeeID シートの「シフト担当」にチェックがある全員へ，
+// 確認を求めるメールを1通で送る．チェックが0人か列がなければ，ログに警告を残すだけで送らない．
+// 募集のスレッドに送ると，返信の集計が本文の破線の部分を提出として読むので，新しいスレッドで送る．
+export function sendConfirmMail(latest: LatestSentMail): void {
+  const addresses = readShiftManagerAddresses();
+  if (addresses === null) {
+    console.warn("employeeID シートに「シフト担当」の列がないので，確認のメールを送りません。");
+    return;
+  }
+  if (addresses.length === 0) {
+    console.warn("「シフト担当」にチェックがある人がいないので，確認のメールを送りません。");
+    return;
+  }
+  const sheet = getSheet(dateSheetName(latest.sentAt));
+  const days = readShiftColumn(sheet);
+  if (days === null || !hasShiftPlan(sheet)) {
+    throw new Error(`シート ${sheet.getName()} の「シフト」の列にシフトがありません。`);
+  }
+  // URL の末尾に #gid= とシートの番号を付けると，開いたときに日付名のシートが表示される．
+  const url = `${SpreadsheetApp.getActiveSpreadsheet().getUrl()}#gid=${sheet.getSheetId()}`;
+  const { subject, body } = buildConfirmMail(days, url);
+  GmailApp.sendEmail(addresses.join(","), subject, body);
+  console.log(`シフト担当（${addresses.length} 人）に確認のメールを送りました。`);
+}
 
 // latest の募集の日付名のシートから「シフト」の列を読み，募集のスレッドへの返信として送る．
 // 送った日時を timeLine シートに記録する．「シフト」の列がなければ例外を投げる．

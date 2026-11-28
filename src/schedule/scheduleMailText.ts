@@ -83,6 +83,29 @@ export function findStaffGaps(days: ScheduleDay[]): { lines: string[]; unreadabl
   return { lines, unreadable };
 }
 
+// シフト担当に確認を求めるメールの件名と本文を返す．sheetUrl は日付名のシートを開く URL．
+// 本文には，案内と URL の後に，今の内容で送ったときにメンバーに届く本文をそのまま載せる．
+export function buildConfirmMail(
+  days: ScheduleDay[],
+  sheetUrl: string,
+): { subject: string; body: string } {
+  const first = days[0];
+  const last = days[days.length - 1];
+  if (!first || !last) {
+    throw new Error("メールに載せる日がありません。");
+  }
+  const period = `${first.label}~${last.label}`;
+  const separator = "＝＝＝＝＝＝＝＝＝＝";
+  const body =
+    `シフト担当の皆様\n\n${period}のシフトを作りました．\n` +
+    "シートで内容を確かめ，必要なら直してから，\n" +
+    "「PCSD」メニューの「シフトを送る」で送ってください．\n" +
+    `シート: ${sheetUrl}\n\n` +
+    "今の内容で送ると，次の本文が届きます．\n\n" +
+    `${separator}\n${buildShiftScheduleMail(days)}\n${separator}`;
+  return { subject: `【PCサポートデスク】${period}のシフトの確認のお願い`, body };
+}
+
 // シフトを知らせるメールの本文を返す．days は対象の日を日付順に並べたもの．
 // 経験者がいない時間が GAP_NOTICE_MINUTES 以上続くところがあれば，閉じの破線と結びの文の間に書く．
 export function buildShiftScheduleMail(days: ScheduleDay[]): string {

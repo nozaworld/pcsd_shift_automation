@@ -1,6 +1,7 @@
 // employeeID シート（メンバーの名簿）の読み込み．
 // B 列が学年，D 列が苗字，F 列がメールアドレスで，1行目は見出しとする．
 // 1行目の見出しが「研修生」の列があれば，その列が TRUE の人を研修生とする．
+// 1行目の見出しが「シフト担当」の列にチェックがある人に，シフトの確認のメールを送る．
 
 import { getSheet } from "./sheet";
 
@@ -9,6 +10,33 @@ const GRADE_COLUMN = 2;
 const NAME_COLUMN = 4;
 const ADDRESS_COLUMN = 6;
 const TRAINEE_HEADER = "研修生";
+const SHIFT_MANAGER_HEADER = "シフト担当";
+
+// チェックボックスのセルの値が，チェックが入っている（true か文字の「TRUE」）なら true を返す．
+function isChecked(value: unknown): boolean {
+  return (
+    value === true ||
+    String(value ?? "")
+      .trim()
+      .toUpperCase() === "TRUE"
+  );
+}
+
+// 1行目が「シフト担当」の列にチェックがある人の，小文字にしたメールアドレスを返す．
+// 列がなければ null を返す．
+export function readShiftManagerAddresses(): string[] | null {
+  const [header = [], ...rows] = getSheet(MEMBER_SHEET_NAME).getDataRange().getValues();
+  const managerIndex = header.findIndex((cell) => String(cell).trim() === SHIFT_MANAGER_HEADER);
+  if (managerIndex === -1) return null;
+  return rows
+    .filter((row) => isChecked(row[managerIndex]))
+    .map((row) =>
+      String(row[ADDRESS_COLUMN - 1] ?? "")
+        .trim()
+        .toLowerCase(),
+    )
+    .filter((address) => address !== "");
+}
 
 export type MemberInfo = { name: string; isTrainee: boolean; isFirstYear: boolean };
 
@@ -33,8 +61,7 @@ export function readMembers({ warnWithoutTraineeColumn = false } = {}): Map<stri
     const trainee = traineeIndex === -1 ? false : row[traineeIndex];
     members.set(address, {
       name: String(row[NAME_COLUMN - 1] ?? ""),
-      // チェックボックスは true，文字で書いた場合は「TRUE」になる．
-      isTrainee: trainee === true || String(trainee).trim().toUpperCase() === "TRUE",
+      isTrainee: isChecked(trainee),
       // 学年は数字で書く．シートが数として扱った 1 も，文字の「1」も1年生とする．
       isFirstYear: String(row[GRADE_COLUMN - 1] ?? "").trim() === "1",
     });

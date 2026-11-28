@@ -39,3 +39,66 @@ export function parseTimeRanges(text: string): TimeRange[] | null {
 export function formatTime(minutes: number): string {
   return `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, "0")}`;
 }
+
+// ranges のどれかが [start, end] をすべて含めば true を返す．
+export function covers(ranges: TimeRange[], start: number, end: number): boolean {
+  return ranges.some((r) => r.start <= start && end <= r.end);
+}
+
+// a と b の重なる部分を返す．
+export function intersect(a: TimeRange[], b: TimeRange[]): TimeRange[] {
+  const result: TimeRange[] = [];
+  for (const x of a) {
+    for (const y of b) {
+      const start = Math.max(x.start, y.start);
+      const end = Math.min(x.end, y.end);
+      if (start < end) result.push({ start, end });
+    }
+  }
+  return result;
+}
+
+// ranges が window と重なる長さの和を返す．
+export function overlapLength(ranges: TimeRange[], window: TimeRange): number {
+  return ranges.reduce(
+    (sum, r) => sum + Math.max(0, Math.min(r.end, window.end) - Math.max(r.start, window.start)),
+    0,
+  );
+}
+
+// 時間帯 range のうち，items のどれにも含まれない時間（空き）を返す．
+export function gapsOf(range: TimeRange, items: TimeRange[]): TimeRange[] {
+  const gaps: TimeRange[] = [];
+  let cursor = range.start;
+  for (const a of [...items].sort((x, y) => x.start - y.start)) {
+    if (cursor < a.start) gaps.push({ start: cursor, end: a.start });
+    cursor = Math.max(cursor, a.end);
+  }
+  if (cursor < range.end) gaps.push({ start: cursor, end: range.end });
+  return gaps;
+}
+
+// items の時間帯から，window と重なる部分を除く．時間帯のほかの値（担当者など）はそのまま残す．
+export function trimAround<T extends TimeRange>(items: T[], window: TimeRange): T[] {
+  return items.flatMap((a) => {
+    if (a.end <= window.start || window.end <= a.start) return [a];
+    const pieces: T[] = [];
+    if (a.start < window.start) pieces.push({ ...a, end: window.start });
+    if (window.end < a.end) pieces.push({ ...a, start: window.end });
+    return pieces;
+  });
+}
+
+// 隣り合う時間帯をつなげる．
+export function mergeRanges(ranges: TimeRange[]): TimeRange[] {
+  const merged: TimeRange[] = [];
+  for (const r of [...ranges].sort((a, b) => a.start - b.start)) {
+    const prev = merged[merged.length - 1];
+    if (prev && r.start <= prev.end) {
+      prev.end = Math.max(prev.end, r.end);
+    } else {
+      merged.push({ ...r });
+    }
+  }
+  return merged;
+}

@@ -1,11 +1,10 @@
 // 学年暦のページ（月ごとのカレンダーの表）から，授業の予定が通常と異なる平日の注記を作る．
 // GAS の機能を使わないので，手元の Node.js でも動作を確かめられる．
 
-import { addDays, formatMonthDayWithWeekday, isWeekend } from "../lib/date";
+import { addDays, formatMonthDayWithWeekday, isWeekend, WEEKDAYS_JA } from "../lib/date";
 
 // セルの class に書かれる，その日に開講する曜日の授業．
 const LECTURE_WEEKDAYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
-const WEEKDAYS_JA = ["日", "月", "火", "水", "木", "金", "土"];
 
 // 月ごとのカレンダーの表．
 const CALENDAR_TABLE_REGEX = /<table[^>]*class="class-calendar"[^>]*>([\s\S]*?)<\/table>/g;

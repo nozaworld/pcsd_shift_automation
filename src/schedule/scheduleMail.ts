@@ -2,6 +2,8 @@
 // 自動送信がオフのときは，送る前にシフト担当へ確認を求めるメールを送る．
 
 import { errorMessage } from "../lib/error";
+import { sendMail } from "../mail/send";
+import { replyToFirstMessage } from "../mail/thread";
 import { dateSheetName, hasShiftPlan, readShiftColumn } from "../sheets/dateSheet";
 import { readShiftManagerAddresses } from "../sheets/members";
 import { readSettings } from "../sheets/settings";
@@ -31,7 +33,7 @@ export function sendConfirmMail(latest: LatestSentMail): void {
   // URL の末尾に #gid= とシートの番号を付けると，開いたときに日付名のシートが表示される．
   const url = `${SpreadsheetApp.getActiveSpreadsheet().getUrl()}#gid=${sheet.getSheetId()}`;
   const { subject, body } = buildConfirmMail(days, url);
-  GmailApp.sendEmail(addresses.join(","), subject, body);
+  sendMail(addresses.join(","), subject, body);
   console.log(`シフト担当（${addresses.length} 人）に確認のメールを送りました。`);
 }
 
@@ -43,14 +45,6 @@ export function sendShiftSchedule(latest: LatestSentMail): void {
   if (days === null || !hasShiftPlan(sheet)) {
     throw new Error(`シート ${sheet.getName()} の「シフト」の列にシフトがありません。`);
   }
-
-  if (latest.threadId === "") {
-    throw new Error(`timeLine シートの ${latest.row} 行目にスレッドIDがありません。`);
-  }
-  const first = GmailApp.getThreadById(latest.threadId)?.getMessages()[0];
-  if (!first) {
-    throw new Error(`スレッド ${latest.threadId} が見つかりません。`);
-  }
   // 空きを求められない日があっても，空きは補助の情報なので，警告だけ残して送る．
   const { unreadable } = findStaffGaps(days);
   if (unreadable.length > 0) {
@@ -61,7 +55,7 @@ export function sendShiftSchedule(latest: LatestSentMail): void {
   const { recipientEmail } = readSettings();
   // 自分が送ったメールに replyAll したときの宛先は資料に書かれていないので，
   // reply（To は送ったアカウント自身になる）に宛先のアドレスを Cc で足して送る．
-  first.reply(buildShiftScheduleMail(days), { cc: recipientEmail });
+  replyToFirstMessage(latest, buildShiftScheduleMail(days), { cc: recipientEmail });
   console.log("シフトを送信しました。");
   recordShiftSentAt(latest.row, new Date());
   // 送った内容をカレンダーに登録する．登録に失敗しても送信は終わっているので，警告だけ残す．

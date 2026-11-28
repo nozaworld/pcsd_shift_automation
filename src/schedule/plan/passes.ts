@@ -68,8 +68,9 @@ function rangeSummary(
 // 1人を外して決め直した日 candidate を採ってよいかを返す．外さずに決め直した日 normal と比べる．
 // - 短縮日に全時間入れる人がいる日は，candidate でも全時間入れる人の誰かが全時間入っていなければ採らない．
 //   全時間入れる人どうしの入れ替えだけを認める．
-// - 営業ごとに経験者・研修生のどちらも，埋まる時間が減らず，人数が上限（normal が上限を超えていれば
-//   normal の人数）を超えなければ採ってよい．
+// - 営業ごとに，埋まる時間が減らず，人数が上限（normal が上限を超えていれば normal の人数）を超えなければ
+//   採ってよい．経験者も研修生も比べる．1日の割り当てと同じく，研修生の埋まる時間を偏りの値より優先する．
+//   偏りの値は誰の勤務を減らしても小さくなるので，研修生を比べないと研修生を外すだけの割り当てを採ってしまう．
 function keepsPriorities(
   day: PlanDay,
   candidate: DayPlan,
@@ -90,8 +91,9 @@ function keepsPriorities(
       );
     if (!isWholeDay) return false;
   }
+  const kinds = ["staff", "training"] as const;
   return ranges.every((range) =>
-    (["staff", "training"] as const).every((kind) => {
+    kinds.every((kind) => {
       const c = rangeSummary(candidate[kind], range);
       const n = rangeSummary(normal[kind], range);
       return c.covered >= n.covered && c.people <= Math.max(MAX_PEOPLE_PER_RANGE, n.people);

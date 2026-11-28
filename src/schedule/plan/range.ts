@@ -1,6 +1,6 @@
 // 1つの営業の割り当て：長い勤務と細切れOKの人の勤務で営業時間を埋める．
 
-import { covers, type TimeRange } from "../../lib/timeRange";
+import { covers, overlapLength, type TimeRange } from "../../lib/timeRange";
 import type { Ledger } from "./ledger";
 import { MAX_CANDIDATES, MIN_SHIFT_MINUTES, SLOT_MINUTES } from "./rules";
 import type { Assignment } from "./types";
@@ -8,18 +8,25 @@ import type { Assignment } from "./types";
 // 割り当ての評価．次の順に比べる．
 // 1. covered（埋まる時間）が長いほどよい．
 // 2. 勤務の数（1人1回なので人数．細切れOKの人も数える）が limit 以下のほうがよい．
-// 3. cost（勤務時間の偏り）が小さいほどよい．
-// 4. 勤務の数が少ないほどよい．
-type Plan = { covered: number; cost: number; segments: Assignment[] };
+// 3. teach（研修できる時間．1年生でない経験者の勤務と研修生の出した時間が重なる時間）が長いほどよい．
+//    経験者の割り当てのときだけ使い，研修生の割り当てでは0のままである．
+// 4. cost（勤務時間の偏り）が小さいほどよい．
+// 5. 勤務の数が少ないほどよい．
+type Plan = { covered: number; teach: number; cost: number; segments: Assignment[] };
 
 function isBetter(a: Plan, b: Plan, limit: number): boolean {
   if (a.covered !== b.covered) return a.covered > b.covered;
   const aOver = a.segments.length > limit;
   const bOver = b.segments.length > limit;
   if (aOver !== bOver) return bOver;
+  if (a.teach !== b.teach) return a.teach > b.teach;
   if (a.cost !== b.cost) return a.cost < b.cost;
   return a.segments.length < b.segments.length;
 }
+
+// 研修生に研修できる時間を比べるための情報．learnerRanges は研修生が出した時間帯，
+// firstYears は1年生の id（研修生と組めない経験者）である．
+export type Teaching = { learnerRanges: TimeRange[]; firstYears: Set<number> };
 
 // n の2進数で1の桁の数を返す．
 function bitCount(n: number): number {
@@ -52,7 +59,13 @@ export function assignRange(
   limit: { maxPeople: number; strict: boolean },
   windows: Assignment[] = [],
   required?: number,
+  teaching?: Teaching,
 ): Assignment[] {
+  // 勤務 [start, end] の memberId の人が，研修生に研修できる時間．
+  const teachOf = (memberId: number, start: number, end: number): number =>
+    !teaching || teaching.firstYears.has(memberId)
+      ? 0
+      : overlapLength(teaching.learnerRanges, { start, end });
   // 勤務の区切りは，15分刻みの時刻と，細切れOKの人の時間帯の端．
   const pointSet = new Set<number>();
   for (let t = range.start; t < range.end; t += SLOT_MINUTES) pointSet.add(t);
@@ -93,9 +106,14 @@ export function assignRange(
   // memo の鍵は「時刻の位置:もう勤務を割り当てた候補のビット」．
   const memo = new Map<string, Plan>();
   const best = (i: number, used: number): Plan => {
-    const empty: Plan = { covered: 0, cost: 0, segments: [] };
+    const empty: Plan = { covered: 0, teach: 0, cost: 0, segments: [] };
     // required の人が入らないまま終わる割り当ては，どの割り当てよりも悪いものとする．
-    const missing: Plan = { covered: Number.NEGATIVE_INFINITY, cost: 0, segments: [] };
+    const missing: Plan = {
+      covered: Number.NEGATIVE_INFINITY,
+      teach: 0,
+      cost: 0,
+      segments: [],
+    };
     if (i >= points.length - 1) return requiredMask && !(used & requiredMask) ? missing : empty;
     const key = `${i}:${used}`;
     const cached = memo.get(key);
@@ -117,6 +135,7 @@ export function assignRange(
         : { memberId, start, end };
       const candidate: Plan = {
         covered: after.covered + length,
+        teach: after.teach + teachOf(memberId, start, end),
         cost: after.cost + ledger.costOf(memberId, length),
         segments: [segment, ...after.segments],
       };

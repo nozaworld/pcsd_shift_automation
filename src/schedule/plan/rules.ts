@@ -10,7 +10,7 @@ export const NORMAL_OPEN = 10 * 60;
 export const NORMAL_CLOSE = 15 * 60;
 // 1つの時間帯の割り当てで比べる候補の人数の上限．人数が多いと計算が増えるので，
 // 割り当てた時間が少ない順にこの人数までを候補にする．
-export const MAX_CANDIDATES = 12;
+export const MAX_CANDIDATES = 16;
 // 1つの営業（昼休みで分かれる日は午前と午後のそれぞれ）に入る人数の上限（交代1回まで）．
 // - 経験者は，上限の人数では埋まらない時間がある場合に限って上限を超える．
 //   空きを埋める細切れOKの経験者（fillGaps）は，この人数に数えない．

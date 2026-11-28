@@ -46,13 +46,16 @@ export function writeRepliesUntil(latest: LatestSentMail, until: Date): number {
   const members = readMembers();
 
   // 1通目はシフト提出依頼メールそのものなので除き，前回より後で until までに届いた返信だけを読む．
+  // スクリプトを実行しているアカウント（トリガーを設定した人）から送ったメール（催促・シフトのメール）は，
+  // 本文の破線の部分を提出として読まないよう除く．
   const since = (latest.collectedAt ?? latest.sentAt).getTime();
+  const self = Session.getEffectiveUser().getEmail().trim().toLowerCase();
   const replies = thread
     .getMessages()
     .slice(1)
     .filter((message) => {
       const time = message.getDate().getTime();
-      return time > since && time <= until.getTime();
+      return time > since && time <= until.getTime() && parseAddress(message.getFrom()) !== self;
     })
     .sort((a, b) => a.getDate().getTime() - b.getDate().getTime());
   if (replies.length === 0) {

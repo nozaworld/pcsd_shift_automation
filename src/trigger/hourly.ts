@@ -3,6 +3,7 @@
 
 import { errorMessage } from "../lib/error";
 import { collectShiftReplies } from "../reply/collector";
+import { sendReminderMail } from "../request/reminder";
 import { sendShiftRequestEmail } from "../request/sendRequestMail";
 import { closeShiftRequest } from "../schedule/closeRequest";
 import { syncShiftCalendar } from "../schedule/shiftCalendar";
@@ -25,6 +26,7 @@ function runTask(name: string, task: () => void): boolean {
 
 // 1時間おきのトリガーで動かす．
 // - 依頼の曜日の「依頼の時」の時台の実行だけが，シフト提出依頼メールを送る．同じ日に送った記録があれば送らない．
+// - 催促の曜日の「催促の時」の時台の実行だけが，未提出の人に催促を送る．送った記録は残さない．
 // - 「提出期限の時」と「確認依頼の時」の時台の実行で，募集を締める（schedule/closeRequest.ts）．
 // - 締めなかった実行では，返信の集計とカレンダーの反映を行う．締めた実行では，返信は締めの中で
 //   書いているので，カレンダーの反映を次の実行に回し，GAS の1回の実行時間の上限（6分）に収める．
@@ -32,7 +34,7 @@ function runTask(name: string, task: () => void): boolean {
 export function runHourly(): void {
   const now = new Date();
   // 設定値が読めなければ，ここで例外を投げて何もせずに止まる．
-  const { request } = readScheduleSettings();
+  const { request, reminder } = readScheduleSettings();
   const results: boolean[] = [];
 
   if (now.getDay() === request.weekday && now.getHours() === request.hour) {
@@ -48,6 +50,11 @@ export function runHourly(): void {
   if (!closed) {
     results.push(runTask("返信の集計", collectShiftReplies));
     results.push(runTask("カレンダーの反映", syncShiftCalendar));
+  }
+
+  // 返信の集計の後に送り，前回の実行の後に提出した人に催促を送らないようにする．
+  if (now.getDay() === reminder.weekday && now.getHours() === reminder.hour) {
+    results.push(runTask("催促のメールの送信", sendReminderMail));
   }
 
   const failures = results.filter((ok) => !ok).length;

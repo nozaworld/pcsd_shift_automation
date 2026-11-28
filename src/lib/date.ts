@@ -2,7 +2,7 @@
 
 import { toHalfWidth } from "./format";
 
-export const WEEKDAYS_JA = ["日", "月", "火", "水", "木", "金", "土"];
+export const WEEKDAYS_JA = ["日", "月", "火", "水", "木", "金", "土"] as const;
 
 // 2週間に1回の募集の周期の起点（月曜日）．募集の期間が，この日から数えて偶数週目の月曜日に
 // 始まるときだけ，シフト提出依頼メールを送る．2025/7/24（木）に送った募集の期間がこの日に始まる．
@@ -13,7 +13,10 @@ export function parseWeekday(text: string): number | null {
   const match = toHalfWidth(text)
     .trim()
     .match(/^([日月火水木金土])(?:曜日?)?$/);
-  return match ? WEEKDAYS_JA.indexOf(match[1] ?? "") : null;
+  // WEEKDAYS_JA の要素の型は曜日の文字の合併型で，indexOf に string を渡せないので，
+  // 要素の型を string に広げた変数を通して探す．
+  const weekdays: readonly string[] = WEEKDAYS_JA;
+  return match ? weekdays.indexOf(match[1] ?? "") : null;
 }
 
 // after より後で最初の，曜日が weekday（日曜日が0）で時刻が hour:00 の日時を返す．

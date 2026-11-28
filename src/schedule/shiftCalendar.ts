@@ -56,7 +56,7 @@ function openShiftCalendar(): Calendar | null {
 
 // date の日の，GAS が作った予定を wanted に揃える．予定が一致していれば何もせず false を返し，
 // 一致しなければその日の予定をすべて消して作り直し，true を返す．
-function syncDay(calendar: Calendar, date: Date, wanted: ShiftEvent[]): boolean {
+function syncDay(calendar: Calendar, date: Date, wanted: readonly ShiftEvent[]): boolean {
   const existing = calendar
     .getEvents(date, addDays(date, 1))
     .filter((event) => event.getTag(EVENT_TAG_KEY) === EVENT_TAG_VALUE);

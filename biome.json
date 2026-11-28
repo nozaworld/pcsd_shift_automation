@@ -21,6 +21,12 @@
       "preset": "recommended",
       "complexity": {
         "useLiteralKeys": "off"
+      },
+      "style": {
+        "useReadonlyClassProperties": {
+          "level": "error",
+          "options": { "checkAllProperties": true }
+        }
       }
     }
   },

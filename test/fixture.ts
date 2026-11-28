@@ -60,12 +60,14 @@ export function runFixture(text: string): Result {
       return { label, key, hours };
     });
 
+  // 返信の集計と同じく，「午前」などの書き方はその日の営業時間を使って時間にする．
+  const hoursByKey = new Map(days.map(({ key, hours }) => [key, hours]));
   const columns = new Map<string, Column>();
   for (const part of parts) {
     const match = part.heading.match(REPLY_HEADING_REGEX);
     if (!match) continue;
     const [, name = "", grade = "", kind = ""] = match;
-    const values = parseShiftReply(part.body);
+    const values = parseShiftReply(part.body, hoursByKey);
     if (!values) throw new Error(`${name} の返信に破線で囲まれた部分がありません。`);
     const previous = columns.get(name);
     columns.set(name, {

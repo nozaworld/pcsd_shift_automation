@@ -9,7 +9,7 @@
     "strict": true,
     "noUncheckedIndexedAccess": true,
     "noFallthroughCasesInSwitch": true,
-    // 以下は @tsconfig/strictest に含まれる検査（docs/adr/0001-strict-type-check.md）
+    // 以下は @tsconfig/strictest に含まれる型の検査．今のコードが通る検査を，今後のコードにも課す（issue #41）
     "exactOptionalPropertyTypes": true,
     "noImplicitReturns": true,
     "noUnusedLocals": true,

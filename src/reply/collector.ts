@@ -2,6 +2,7 @@
 // 毎時のトリガーで動かし，返信の受付の間だけ処理する．
 
 import { submissionDeadline } from "../lib/date";
+import { readThreadMessages, type ThreadMessage } from "../mail/thread";
 import { dateSheetName, readDayHours, writeMemberShifts } from "../sheets/dateSheet";
 import { readMembers } from "../sheets/members";
 import { readScheduleSettings, readSettings } from "../sheets/settings";
@@ -11,10 +12,10 @@ import { parseAddress, parseShiftReply } from "./replyText";
 
 // 返信の差出人のアドレスを返す．Google グループは差出人をグループのアドレスに書き換えることがあるので，
 // 差出人がグループ（宛先）のアドレスなら，Reply-To のアドレスを使う．
-function senderAddress(message: GoogleAppsScript.Gmail.GmailMessage, listAddress: string): string {
-  const from = parseAddress(message.getFrom());
+function senderAddress(message: ThreadMessage, listAddress: string): string {
+  const from = parseAddress(message.from);
   if (from === listAddress.trim().toLowerCase()) {
-    const replyTo = parseAddress(message.getReplyTo() ?? "");
+    const replyTo = parseAddress(message.replyTo);
     if (replyTo !== "") return replyTo;
   }
   return from;
@@ -34,13 +35,7 @@ export function collectShiftReplies(): void {
 // latest の募集のスレッドから，前回より後で until までに届いた返信を読み，日付名のシートに書く．
 // 書いた返信の数を返す．締めの2回目は，この数でシフトを作り直すかを決める．
 export function writeRepliesUntil(latest: LatestSentMail, until: Date): number {
-  if (latest.threadId === "") {
-    throw new Error(`timeLine シートの ${latest.row} 行目にスレッドIDがありません。`);
-  }
-  const thread = GmailApp.getThreadById(latest.threadId);
-  if (!thread) {
-    throw new Error(`スレッド ${latest.threadId} が見つかりません。`);
-  }
+  const messages = readThreadMessages(latest);
   const sheet = getSheet(dateSheetName(latest.sentAt));
   const { recipientEmail } = readSettings();
   const members = readMembers();
@@ -50,14 +45,13 @@ export function writeRepliesUntil(latest: LatestSentMail, until: Date): number {
   // 本文の破線の部分を提出として読まないよう除く．
   const since = (latest.collectedAt ?? latest.sentAt).getTime();
   const self = Session.getEffectiveUser().getEmail().trim().toLowerCase();
-  const replies = thread
-    .getMessages()
+  const replies = messages
     .slice(1)
     .filter((message) => {
-      const time = message.getDate().getTime();
-      return time > since && time <= until.getTime() && parseAddress(message.getFrom()) !== self;
+      const time = message.date.getTime();
+      return time > since && time <= until.getTime() && parseAddress(message.from) !== self;
     })
-    .sort((a, b) => a.getDate().getTime() - b.getDate().getTime());
+    .sort((a, b) => a.date.getTime() - b.date.getTime());
   if (replies.length === 0) {
     console.log("新しい返信はありません。");
     return 0;
@@ -68,7 +62,7 @@ export function writeRepliesUntil(latest: LatestSentMail, until: Date): number {
   let written = 0;
   for (const message of replies) {
     const address = senderAddress(message, recipientEmail);
-    const shifts = parseShiftReply(message.getPlainBody(), hoursByKey);
+    const shifts = parseShiftReply(message.body, hoursByKey);
     if (!shifts) {
       console.warn(`${address} の返信に破線で囲まれた部分がないので飛ばしました。`);
       continue;
@@ -84,7 +78,7 @@ export function writeRepliesUntil(latest: LatestSentMail, until: Date): number {
 
   const lastReply = replies[replies.length - 1];
   if (lastReply) {
-    recordCollectedAt(latest.row, new Date(lastReply.getDate().getTime()));
+    recordCollectedAt(latest.row, lastReply.date);
   }
   return written;
 }

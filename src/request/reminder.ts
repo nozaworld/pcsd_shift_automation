@@ -2,6 +2,7 @@
 // 募集のスレッドの1通目への返信として，Bcc で催促のメールを送る．
 
 import { submissionDeadline } from "../lib/date";
+import { replyToFirstMessage } from "../mail/thread";
 import { dateSheetName, readDateSheet } from "../sheets/dateSheet";
 import { readReminderAddresses } from "../sheets/members";
 import { readScheduleSettings } from "../sheets/settings";
@@ -40,15 +41,8 @@ export function sendReminderMail(): void {
     return;
   }
 
-  if (latest.threadId === "") {
-    throw new Error(`timeLine シートの ${latest.row} 行目にスレッドIDがありません。`);
-  }
-  const first = GmailApp.getThreadById(latest.threadId)?.getMessages()[0];
-  if (!first) {
-    throw new Error(`スレッド ${latest.threadId} が見つかりません。`);
-  }
-  // 自分が送ったメールへの reply の To は，送ったアカウント自身になる．
+  // 1通目への返信の To は，送ったアカウント自身になる．
   // 相手どうしにアドレスが見えないよう，相手は Bcc に入れる．
-  first.reply(buildReminderMail(days, deadline), { bcc: targets.join(",") });
+  replyToFirstMessage(latest, buildReminderMail(days, deadline), { bcc: targets.join(",") });
   console.log(`未提出の ${targets.length} 人に催促を送りました。`);
 }

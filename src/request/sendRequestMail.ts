@@ -3,6 +3,7 @@
 
 import { addDays, isSendWeek, isWeekend, mondayOnOrAfter, submissionDeadline } from "../lib/date";
 import { errorMessage } from "../lib/error";
+import { sendMailAndGetThread } from "../mail/send";
 import { createDateSheet, dateSheetName } from "../sheets/dateSheet";
 import { readScheduleSettings, readSettings } from "../sheets/settings";
 import { hasSentMailOn, recordSentMail } from "../sheets/timeLine";
@@ -75,12 +76,8 @@ export function sendShiftRequestEmail(): void {
   );
 
   try {
-    // 下書きを作ってから送ると，送ったメールが返るので，検索せずにスレッドIDを取れる．
-    // 送った直後に検索すると，メールがまだ検索結果に出ず，スレッドIDが空になることがある．
-    const message = GmailApp.createDraft(recipientEmail, subject, body).send();
+    const { threadId, sentAt } = sendMailAndGetThread(recipientEmail, subject, body);
     console.log("シフト提出依頼メールを送信しました。");
-    // GAS の型定義では getDate() が GAS 独自の Date 型なので，標準の Date に直す．
-    const sentAt = new Date(message.getDate().getTime());
 
     recordSentMail({
       subject,
@@ -88,7 +85,7 @@ export function sendShiftRequestEmail(): void {
       sender: Session.getEffectiveUser().getEmail(),
       recipient: recipientEmail,
       sentAt,
-      threadId: message.getThread().getId(),
+      threadId,
     });
 
     // 返信を集計する処理は，送信日時の日付からこのシートの名前を求めるので，同じ日付を使う．

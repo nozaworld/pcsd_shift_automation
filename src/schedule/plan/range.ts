@@ -1,4 +1,4 @@
-// 1つの営業の長い勤務の割り当て：90分以上の勤務で営業時間を埋める．
+// 1つの営業の割り当て：長い勤務と細切れOKの人の勤務で営業時間を埋める．
 
 import { covers, type TimeRange } from "../../lib/timeRange";
 import type { Ledger } from "./ledger";
@@ -7,7 +7,7 @@ import type { Assignment } from "./types";
 
 // 割り当ての評価．次の順に比べる．
 // 1. covered（埋まる時間）が長いほどよい．
-// 2. 勤務の数（1人1回なので人数）が limit 以下のほうがよい．
+// 2. 勤務の数（1人1回なので人数．細切れOKの人も数える）が limit 以下のほうがよい．
 // 3. cost（勤務時間の偏り）が小さいほどよい．
 // 4. 勤務の数が少ないほどよい．
 type Plan = { covered: number; cost: number; segments: Assignment[] };
@@ -28,30 +28,75 @@ function bitCount(n: number): number {
   return count;
 }
 
+// 候補の1人分．long は長い勤務の候補で，ranges の中で90分以上の勤務に入る．
+// window は細切れOKの人の時間帯で，その時間帯のとおりにだけ入り，縮めない．
+type Entry =
+  | { kind: "long"; id: number; ranges: TimeRange[] }
+  | { kind: "window"; id: number; start: number; end: number };
+
 // 1つの時間帯 range に，同じ時刻に1人ずつ勤務を割り当てる．
-// 各候補は range の中で1回だけ続けて勤務し，1回の勤務は90分以上（時間帯が90分より短ければ時間帯の全体）にする．
-// 埋まる時間をできるだけ長くし，そのうえで人数を limit.maxPeople 以下にし，
+// - 長い勤務の候補 candidates は，1つが本人の出した時間帯1つに当たる．候補ごとに ranges の中で1回だけ
+//   続けて勤務し，1回の勤務は90分以上（時間帯が90分より短ければ時間帯の全体）にする．
+//   出した時間帯を2つに分けて出した人は，同じ営業に2回入れる．1つの時間帯として出した人は1回だけ入る．
+// - 細切れOKの人の時間帯 windows は，時間帯の全体を1回の勤務にし，縮めない．空きの有無にかかわらず候補にする．
+//   前後の長い勤務は，90分以上の制約を守る長さでだけ組み合わせる．
+// 埋まる時間をできるだけ長くし，そのうえで人数（細切れOKの人を含む）を limit.maxPeople 以下にし，
 // そのうえで2週間の勤務時間の偏り（Ledger）を小さくする．
-// limit.strict が true なら，埋まらない時間が残っても limit.maxPeople を超えない．
+// limit.strict が true なら，埋まらない時間が残っても長い勤務の人数は limit.maxPeople を超えない．
+// 細切れOKの人が limit.maxPeople を超えて入るのは，埋まる時間が長くなるときだけである．
+// required を渡すと，その人が入る割り当てだけを選ぶ．その人が入れなければ空の配列を返す（4thパスで使う）．
 export function assignRange(
   range: TimeRange,
   candidates: { id: number; ranges: TimeRange[] }[],
   ledger: Ledger,
   limit: { maxPeople: number; strict: boolean },
+  windows: Assignment[] = [],
+  required?: number,
 ): Assignment[] {
-  const points: number[] = [];
-  for (let t = range.start; t < range.end; t += SLOT_MINUTES) points.push(t);
-  points.push(range.end);
+  // 勤務の区切りは，15分刻みの時刻と，細切れOKの人の時間帯の端．
+  const pointSet = new Set<number>();
+  for (let t = range.start; t < range.end; t += SLOT_MINUTES) pointSet.add(t);
+  pointSet.add(range.end);
+  for (const w of windows) {
+    pointSet.add(w.start);
+    pointSet.add(w.end);
+  }
+  const points = [...pointSet]
+    .filter((t) => range.start <= t && t <= range.end)
+    .sort((a, b) => a - b);
+  const indexOf = new Map(points.map((t, i) => [t, i]));
   const minLength = Math.min(MIN_SHIFT_MINUTES, range.end - range.start);
-  const people = [...candidates]
-    .sort((a, b) => ledger.ratio(a.id) - ledger.ratio(b.id) || a.id - b.id)
-    .slice(0, MAX_CANDIDATES);
+  // 比べる人は，割合が小さい順に MAX_CANDIDATES 人まで．1人が出した時間帯の候補は，すべて残す．
+  const people = new Set(
+    [...new Set(candidates.map((c) => c.id))]
+      .sort((a, b) => ledger.ratio(a) - ledger.ratio(b) || a - b)
+      .slice(0, MAX_CANDIDATES),
+  );
+  const entries: Entry[] = [
+    ...[...candidates]
+      .filter((c) => people.has(c.id))
+      .sort((a, b) => ledger.ratio(a.id) - ledger.ratio(b.id) || a.id - b.id)
+      .map((c): Entry => ({ kind: "long", ...c })),
+    ...windows.map((w): Entry => ({ kind: "window", id: w.memberId, start: w.start, end: w.end })),
+    // 候補をビットで表すので，31個を超える分は除く（長い勤務の候補を先に残す）．
+  ].slice(0, 31);
+  // 長い勤務の候補のビット．limit.strict のときは，このビットの数だけを上限と比べる．
+  let longMask = 0;
+  // required の人の候補のビット．
+  let requiredMask = 0;
+  entries.forEach((e, k) => {
+    if (e.kind === "long") longMask |= 1 << k;
+    if (e.id === required) requiredMask |= 1 << k;
+  });
+  if (required !== undefined && requiredMask === 0) return [];
 
   // memo の鍵は「時刻の位置:もう勤務を割り当てた候補のビット」．
   const memo = new Map<string, Plan>();
   const best = (i: number, used: number): Plan => {
     const empty: Plan = { covered: 0, cost: 0, segments: [] };
-    if (i >= points.length - 1) return empty;
+    // required の人が入らないまま終わる割り当ては，どの割り当てよりも悪いものとする．
+    const missing: Plan = { covered: Number.NEGATIVE_INFINITY, cost: 0, segments: [] };
+    if (i >= points.length - 1) return requiredMask && !(used & requiredMask) ? missing : empty;
     const key = `${i}:${used}`;
     const cached = memo.get(key);
     if (cached) return cached;
@@ -59,28 +104,42 @@ export function assignRange(
     // この時刻から後に割り当ててよい人数．used の候補はもう割り当てている．
     // 候補を比べる状態ごとに同じ値なので，この比べ方でも時刻の位置ごとの最善を組み合わせられる．
     const rest = limit.maxPeople - bitCount(used);
-    // この時刻からの15分を空けたままにする．
+    const restLong = limit.maxPeople - bitCount(used & longMask);
+    // この時刻から次の区切りまでを空けたままにする．
     let result = best(i + 1, used);
     const start = points[i] ?? 0;
-    people.forEach((person, k) => {
+    const consider = (k: number, j: number, filler: boolean, memberId: number) => {
+      const end = points[j] ?? 0;
+      const after = best(j, used | (1 << k));
+      const length = end - start;
+      const segment: Assignment = filler
+        ? { memberId, start, end, filler: true }
+        : { memberId, start, end };
+      const candidate: Plan = {
+        covered: after.covered + length,
+        cost: after.cost + ledger.costOf(memberId, length),
+        segments: [segment, ...after.segments],
+      };
+      if (isBetter(candidate, result, rest)) result = candidate;
+    };
+    entries.forEach((entry, k) => {
       if (used & (1 << k)) return;
-      if (limit.strict && rest <= 0) return;
+      if (entry.kind === "window") {
+        const j = indexOf.get(entry.end);
+        if (entry.start === start && j !== undefined) consider(k, j, true, entry.id);
+        return;
+      }
+      if (limit.strict && restLong <= 0) return;
       for (let j = i + 1; j < points.length; j++) {
         const end = points[j] ?? 0;
-        if (!covers(person.ranges, start, end)) break;
+        if (!covers(entry.ranges, start, end)) break;
         if (end - start < minLength) continue;
-        const after = best(j, used | (1 << k));
-        const length = end - start;
-        const candidate: Plan = {
-          covered: after.covered + length,
-          cost: after.cost + ledger.costOf(person.id, length),
-          segments: [{ memberId: person.id, start, end }, ...after.segments],
-        };
-        if (isBetter(candidate, result, rest)) result = candidate;
+        consider(k, j, false, entry.id);
       }
     });
     memo.set(key, result);
     return result;
   };
-  return best(0, 0).segments;
+  const plan = best(0, 0);
+  return plan.covered === Number.NEGATIVE_INFINITY ? [] : plan.segments;
 }

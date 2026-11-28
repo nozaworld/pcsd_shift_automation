@@ -4,7 +4,7 @@
 
 import { DEFAULT_SHIFT_MARGIN_MINUTES, formatTime, parseTimeRanges } from "../../lib/timeRange";
 import { submittedMinutes } from "./ledger";
-import { firstPass, secondPass, thirdPass } from "./passes";
+import { firstPass, fourthPass, secondPass, thirdPass } from "./passes";
 import type { Assignment, Member, PlanDay } from "./types";
 
 export type { Member, PlanDay } from "./types";
@@ -21,6 +21,7 @@ function formatAssignments(assignments: Assignment[], names: Map<number, string>
 // - 1stパス: firstPass で，日付の順に1日ずつ割り当てる．
 // - 2ndパス: secondPass で1日ずつ決め直す．
 // - 3rdパス: thirdPass で，1人を外して決め直す改善を見つからなくなるまで繰り返す．
+// - 4thパス: fourthPass で，出した時間があるのに勤務が0分の経験者を救う．
 // - 営業時間が時間の形でない日（休業など）は，営業時間の文字列をそのまま返す．
 // - 経験者が1人も入れない日は「なし」を返す．
 // marginMinutes は営業時間の余白（分）で，短縮営業の日を見分けるのに使う．
@@ -37,6 +38,7 @@ export function planShifts(
   const plans = firstPass(days, trainees, firstYears, submitted, marginMinutes);
   secondPass(plans, days, trainees, firstYears, submitted, marginMinutes);
   thirdPass(plans, days, trainees, firstYears, submitted, marginMinutes);
+  fourthPass(plans, days, trainees, firstYears, submitted, marginMinutes);
 
   return days.map((day, i) => {
     const plan = plans[i];

@@ -1,7 +1,7 @@
 // シフトの返信メールの解析．
 // GAS の機能を使わないので，手元の Node.js でも動作を確かめられる．
 
-import { addDays, mondayOnOrAfter, monthDayKey } from "../lib/date";
+import { monthDayKey } from "../lib/date";
 import { toHalfWidth } from "../lib/format";
 import { isTimeRangesText } from "../lib/timeRange";
 
@@ -89,13 +89,4 @@ export function parseShiftReply(body: string): Map<string, string> | null {
 // 「名前 <address>」の形の差出人から，小文字にしたメールアドレスを取り出す．
 export function parseAddress(from: string): string {
   return (from.match(/<([^>]+)>/)?.[1] ?? from).trim().toLowerCase();
-}
-
-// 返信の受付の終わり（送信の日の直後の月曜日の9:00）を返す．
-export function replyDeadline(sentAt: Date): Date {
-  const nextDay = addDays(sentAt, 1);
-  nextDay.setHours(0, 0, 0, 0);
-  const deadline = mondayOnOrAfter(nextDay);
-  deadline.setHours(9, 0, 0, 0);
-  return deadline;
 }

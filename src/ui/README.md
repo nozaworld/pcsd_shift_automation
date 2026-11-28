@@ -9,8 +9,10 @@
 | 項目 | 呼ぶ関数 |
 |---|---|
 | 使い方 | `showUsage`（使い方をサイドバーに表示する） |
+| シフトを作り直す | `remakeShiftPlanFromMenu`（`schedule/`） |
 | シフトを送る | `sendShiftScheduleFromMenu`（`schedule/`） |
 | カレンダーを作る | `createShiftCalendarFromMenu`（`schedule/`） |
+| トリガーを設定する | `installHourlyTrigger`（`trigger/`） |
 
 メニューから呼ぶ関数も，`main.ts`でexportしておく必要がある．exportしていない関数は，ビルドの出力から除かれる．
 

@@ -22,7 +22,7 @@ export function hasWorkDay(shiftDays: ShiftDay[]): boolean {
 }
 
 // シフト提出依頼メールの件名と本文を返す．
-// shiftDays は対象の平日を日付順に並べたもの，irregularDays はイレギュラー日の説明，deadline は提出期限の日．
+// shiftDays は対象の平日を日付順に並べたもの，irregularDays はイレギュラー日の説明，deadline は提出期限の日時．
 export function buildShiftRequestMail(
   shiftDays: ShiftDay[],
   irregularDays: string[],
@@ -47,7 +47,7 @@ export function buildShiftRequestMail(
       notes += `・${day}\n`;
     }
   }
-  notes += `\n${formatMonthDayWithWeekday(deadline)}10:00までにシフトの提出をお願いします．`;
+  notes += `\n${formatMonthDayWithWeekday(deadline)}${deadline.getHours()}:00までにシフトの提出をお願いします．`;
 
   return {
     subject: `【PCサポートデスク】${period}の予定について`,

@@ -5,8 +5,10 @@ export function onOpen(): void {
   SpreadsheetApp.getUi()
     .createMenu("PCSD")
     .addItem("使い方", "showUsage")
+    .addItem("シフトを作り直す", "remakeShiftPlanFromMenu")
     .addItem("シフトを送る", "sendShiftScheduleFromMenu")
     .addItem("カレンダーを作る", "createShiftCalendarFromMenu")
+    .addItem("トリガーを設定する", "installHourlyTrigger")
     .addToUi();
 }
 

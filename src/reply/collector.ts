@@ -2,7 +2,7 @@
 // 毎時のトリガーで動かし，返信の受付の間だけ処理する．
 
 import { submissionDeadline } from "../lib/date";
-import { dateSheetName, writeMemberShifts } from "../sheets/dateSheet";
+import { dateSheetName, readDayHours, writeMemberShifts } from "../sheets/dateSheet";
 import { readMembers } from "../sheets/members";
 import { readScheduleSettings, readSettings } from "../sheets/settings";
 import { getSheet } from "../sheets/sheet";
@@ -60,10 +60,12 @@ export function writeRepliesUntil(latest: LatestSentMail, until: Date): number {
     return 0;
   }
 
+  // 「午前」「13:00以降」などの書き方は，その日の営業時間を使って時間にする．
+  const hoursByKey = readDayHours(sheet);
   let written = 0;
   for (const message of replies) {
     const address = senderAddress(message, recipientEmail);
-    const shifts = parseShiftReply(message.getPlainBody());
+    const shifts = parseShiftReply(message.getPlainBody(), hoursByKey);
     if (!shifts) {
       console.warn(`${address} の返信に破線で囲まれた部分がないので飛ばしました。`);
       continue;

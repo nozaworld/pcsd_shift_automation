@@ -179,6 +179,22 @@ export function writeShiftColumn(sheet: Sheet, shifts: string[]): number {
   return column;
 }
 
+// 日付のキー（例: 「12/7」）から，その日の営業時間（B 列）への対応を返す．
+// 返信の集計が，「午前」などの書き方を時間にするときに使う．
+export function readDayHours(sheet: Sheet): Map<string, string> {
+  const rows = sheet
+    .getRange(FIRST_DAY_ROW, DATE_COLUMN, dayCount(sheet), HOURS_COLUMN)
+    .getValues();
+  const hoursByKey = new Map<string, string>();
+  for (const row of rows) {
+    const date: unknown = row[DATE_COLUMN - 1];
+    const hours: unknown = row[HOURS_COLUMN - 1];
+    const key = monthDayKeyOf(date);
+    if (key !== null) hoursByKey.set(key, String(hours ?? "").trim());
+  }
+  return hoursByKey;
+}
+
 // 「シフト」の列を，日ごとの日付の表記・営業時間・シフトにして読む．「シフト」の列がなければ null を返す．
 export function readShiftColumn(
   sheet: Sheet,

@@ -1,6 +1,6 @@
 # 開発の道具と運用
 
-確認日: 2026-11-22．このリポジトリは，Node.js 22以上（`package.json`の`engines`），pnpm 12.21.0（`packageManager`），Biome 2.6.8，lefthook 2.2.2，Vitest 5.1.1を使う．
+確認日: 2026-11-28．このリポジトリは，Node.js 22以上（`package.json`の`engines`），pnpm 12.21.0（`packageManager`），Biome 2.6.8，lefthook 2.2.2，Vitest 5.1.1を使う．
 
 ## 検査が動く場所
 
@@ -27,7 +27,7 @@ pnpmは，Node.jsのパッケージ（ライブラリと道具）を入れて，
 
 ## Biome
 
-Biomeは，コードの整形（フォーマッター）と，誤りやすい書き方の検出（リンター）を1つで行う道具である．`pnpm check`が検査し，`pnpm check:fix`が整形とimportの並べ替えを行う．設定は`biome.json`にあり，インデントは空白2つ，1行100文字である．Markdownのファイルは検査しない．
+Biomeは，コードの整形（フォーマッター）と，誤りやすい書き方の検出（リンター）を1つで行う道具である．`pnpm check`が検査し，`pnpm check:fix`が整形とimportの並べ替えを行う．設定は`biome.json`にあり，インデントは空白2つ，1行100文字である．Markdownのファイルは検査しない．リンターは推奨の規則を使うが，`useLiteralKeys`だけは切っている．`useLiteralKeys`は`process.env["FROM"]`を`process.env.FROM`に直すよう指摘し，型検査の`noPropertyAccessFromIndexSignature`（[typescript.md](typescript.md)）が求める書き方と一致しないためである．
 
 - [Biomeの公式の資料](https://biomejs.dev/guides/getting-started/)
 

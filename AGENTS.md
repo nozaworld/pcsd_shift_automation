@@ -38,6 +38,7 @@ pnpm clasp login
 ## コーディング規約
 
 - Biome（インデントは空白2つ，1行100文字）と`tsc --noEmit`の検査を通す．`pnpm check:fix`で整形とimportの並べ替えを行う．
+- `tsconfig.json`は，`strict`に加えて，`@tsconfig/strictest`に含まれる型の検査のオプションを有効にしている．検査を緩めるときは，先にADR（[ADR-0001](docs/adr/0001-strict-type-check.md)）を見直す．
 - GASから呼び出す関数（トリガー・メニュー・エディタからの実行）は`src/main.ts`でexportする．exportしない関数は，使われていなければビルドの出力から除かれる．
 - コード中のコメントは日本語で，過不足なく記載する．
 

@@ -21,7 +21,7 @@ import { readScheduleSettings, readShiftAutoSend } from "../sheets/settings";
 import { getSheet } from "../sheets/sheet";
 import { findLatestSentMail, type LatestSentMail } from "../sheets/timeLine";
 import { type Member, type PlanDay, planShifts } from "./plan";
-import { sendShiftSchedule } from "./scheduleMail";
+import { sendConfirmMail, sendShiftSchedule } from "./scheduleMail";
 
 // 日付名のシートから，メンバーと日ごとの営業時間・提出を読み，シフトを作って「シフト」の列に書く．
 // 「シフト」の列に値があれば置き換える．
@@ -78,8 +78,8 @@ function confirmShiftPlan(
       sendShiftSchedule(latest);
     }
   } else {
-    // シフト担当への確認のメールは #35 で作る．
-    console.log("シフト自動送信がオフなので，シフトは送りません。");
+    console.log("シフト自動送信がオフなので，シフトは送らずにシフト担当に確認を求めます。");
+    sendConfirmMail(latest);
   }
 }
 

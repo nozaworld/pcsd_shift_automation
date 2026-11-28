@@ -36,13 +36,22 @@ export function wholeDayCandidates(
 
 // 経験者を営業ごとに割り当て，ledger に足して返す．forced を渡すと，forced.rangeIndex 番目の営業に
 // forced.id の人を必ず入れる．その人が入れなければ null を返す．
+// 経験者の選び方は，埋まる時間と人数の次に，研修できる時間（1年生でない経験者の勤務と研修生の出した時間が
+// 重なる時間）が長いものを選び，その次に偏りの値で選ぶ．learners は研修生の出した時間帯である．
 function assignStaff(
   ranges: TimeRange[],
   experienced: { id: number; ranges: TimeRange[] }[],
+  learners: { id: number; ranges: TimeRange[] }[],
+  firstYears: Set<number>,
   ledger: Ledger,
   forced?: { id: number; rangeIndex: number },
 ): Assignment[] | null {
   const staff: Assignment[] = [];
+  // 研修生の出した時間帯をつなげる．2人の研修生が同じ時間を出しても，研修できる時間は1回だけ数える．
+  const teaching = {
+    learnerRanges: mergeRanges(learners.flatMap((p) => p.ranges)),
+    firstYears,
+  };
   for (const [k, range] of ranges.entries()) {
     // 90分以上の勤務と，細切れOKの経験者の時間帯のとおりの勤務を組み合わせて割り当てる．
     const required = forced?.rangeIndex === k ? forced.id : undefined;
@@ -54,6 +63,7 @@ function assignStaff(
       { maxPeople: MAX_PEOPLE_PER_RANGE, strict: false },
       shortWindows(experienced, range),
       required,
+      teaching,
     );
     if (required !== undefined && !assignments.some((a) => a.memberId === required)) return null;
     ledger.add(assignments);
@@ -93,7 +103,10 @@ export function planDay(
     for (const rangeIndex of ranges.keys()) {
       const trial = ledger.copy();
       const before = trial.cost();
-      const result = assignStaff(ranges, experienced, trial, { id: required, rangeIndex });
+      const result = assignStaff(ranges, experienced, learners, firstYears, trial, {
+        id: required,
+        rangeIndex,
+      });
       if (!result) continue;
       const covered = result.reduce((sum, a) => sum + a.end - a.start, 0);
       const cost = trial.cost() - before;
@@ -115,7 +128,7 @@ export function planDay(
       staff = ranges.map((range) => ({ memberId: wholeDay, ...range }));
       ledger.add(staff);
     } else {
-      staff = assignStaff(ranges, experienced, ledger) ?? [];
+      staff = assignStaff(ranges, experienced, learners, firstYears, ledger) ?? [];
     }
   }
   if (staff.length === 0) return { staff, training: [] };

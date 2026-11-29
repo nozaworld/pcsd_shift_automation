@@ -95,7 +95,7 @@ description: Use when the user wants interview-style alignment on a request or i
   入力文書がある方が質問の精度が上がる．
 - 尋問で新しいドメイン概念・用語が出たら，該当 docs への追記候補として扱う．
 - 長く効く判断(architecture / repo-wide rule)に触れる決定が出たら，
-  `manage-adrs` skill の ADR 要否判定へ接続する．
+  `manage-design` skill の記録するかの判断へ接続する．
 
 ## 中断・引き継ぎ後の再開
 
@@ -140,7 +140,7 @@ description: Use when the user wants interview-style alignment on a request or i
   またはコメント(issue が無ければ先に起票するか，会話内サマリで閉じる)．
   この checkpoint が無いと，次のセッションは frontier を再計算できない．
 - 決定事項は正本へ即時反映し，会話ログだけに残さない．
-  - 反映先の優先順: 対象 issue 本文 / 該当 docs / ADR(`manage-adrs` 経由)
+  - 反映先の優先順: 対象 issue 本文 / 該当 docs / 設計の理由(`manage-design` 経由)
   - 反映先がまだ無い場合のみ，会話内サマリで確定し，後続の起票・文書化の
     際に転記する．
 - **回答が後から変わったら，反映も撤回する**: どの決定をどこへ反映したかを

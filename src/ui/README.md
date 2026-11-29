@@ -20,6 +20,6 @@
 
 見た目のCSSは`usage.css`に書く．ビルド（`rollup.config.mjs`）は，`usage.html`の`<link rel="stylesheet" href="usage.css" />`を，CSSの中身を入れた`<style>`に置き換えて`dist/usage.html`に出力する．手元で`usage.html`をブラウザで開くと，同じ見た目を確かめられる．
 
-## 関連ADR
+## 設計の理由
 
-- [使い方のページのCSSは別のファイルに書き，ビルドでHTMLに入れる](../../docs/adr/20261129-inline-usage-css-at-build.md)
+- [ビルドの設計の理由](../../docs/design/build.md)

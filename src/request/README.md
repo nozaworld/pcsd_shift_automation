@@ -58,9 +58,6 @@ flowchart TD
 - 毎時の処理は，返信の集計の後に催促を送る．
 - Bcc で受けた人の返信が募集のスレッドに入るかは，GAS上で確かめていない．
 
-## 関連ADR
+## 設計の理由
 
-- [依頼メールは「依頼の時」の時台に1回だけ試し，同じ日の記録があれば送らない](../../docs/adr/20261129-try-request-mail-once-per-hour-slot.md)
-- [依頼メールは下書きを作ってから送る](../../docs/adr/20261129-send-request-mail-via-draft.md)
-- [読めない値で処理を止めず，人が気付ける形で残す](../../docs/adr/20261129-keep-unreadable-values-for-people-to-notice.md)
-- [すべての処理を1時間おきの1つのトリガーから動かす](../../docs/adr/20261129-run-all-jobs-from-one-hourly-trigger.md)
+- [request/の設計の理由](../../docs/design/request.md)

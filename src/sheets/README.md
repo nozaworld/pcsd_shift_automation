@@ -80,9 +80,6 @@ A 列が項目名，B 列が値の表で，1行目は見出しである．コー
 
 メンバーの列は，返信が届いた順に1人1列で足す．2行目のメールアドレスで人を区別するので，苗字が分からない人の列も作れる．シフトを作る処理は，シフトを作った後に，シート名の日付が「シートを残す期間」より前の日付名のシートを削除する．今の募集のシートは，古くても残す．
 
-## 関連ADR
+## 設計の理由
 
-- [宛先などの実データと設定はスプレッドシートに置く](../../docs/adr/20261129-keep-recipients-and-settings-in-spreadsheet.md)
-- [setting シートの項目がないときと値が読めないときの扱いを分ける](../../docs/adr/20261129-default-missing-setting-items.md)
-- [日付名のシートの「シフト」の列をC列に初めから置く](../../docs/adr/20261129-reserve-shift-column-c.md)
-- [src/のフォルダの間の依存の向きを決める](../../docs/adr/20261129-restrict-folder-dependencies.md)
+- [sheets/の設計の理由](../../docs/design/sheets.md)

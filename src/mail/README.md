@@ -19,9 +19,6 @@ GmailのAPIを呼ぶ処理を置く．ほかのフォルダは，このフォル
 
 メールの本文の形（破線で囲んだ日ごとの行）は`lib/mailBody.ts`が組み立てる．
 
-## 関連ADR
+## 設計の理由
 
-- [Gmailの型とスレッドが見つからないときの例外をmail/の中に閉じ込める](../../docs/adr/20261129-hide-gmail-types-in-mail-folder.md)
-- [src/のフォルダの間の依存の向きを決める](../../docs/adr/20261129-restrict-folder-dependencies.md)
-- [依頼メールは下書きを作ってから送る](../../docs/adr/20261129-send-request-mail-via-draft.md)
-- [シフトのメールはToを送ったアカウント自身にし，宛先をCcに入れる](../../docs/adr/20261129-send-shift-mail-to-self-with-cc.md)
+- [mail/の設計の理由](../../docs/design/mail.md)

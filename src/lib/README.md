@@ -24,8 +24,7 @@
 
 `date.ts`の`formatDate`は，スクリプトのタイムゾーンで書式化するためにGASの`Utilities`と`Session`を使う．`lib/`のほかの関数は，GASの機能を使わない．
 
-## 関連ADR
+## 設計の理由
 
-- [src/のフォルダの間の依存の向きを決める](../../docs/adr/20261129-restrict-folder-dependencies.md)
-- [GASの機能を使う処理と，文字列を読む・組み立てる処理をファイルで分ける](../../docs/adr/20261129-separate-gas-calls-from-text-processing.md)
-- [カレンダーの予定はタグで見分け，日ごとに比べて作り直す](../../docs/adr/20261129-sync-calendar-by-day-with-tag.md)
+- [src/の構成の設計の理由](../../docs/design/structure.md)
+- [schedule/の設計の理由](../../docs/design/schedule.md)（カレンダーのタグ）

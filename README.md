@@ -77,10 +77,8 @@ README.mdはフォルダごとに置き，深いフォルダほど詳しく書�
 - [test/README.md](test/README.md): テストで確かめることと，返信のデータの書き方
 - [docs/guide/README.md](docs/guide/README.md): リポジトリを引き継ぐ人に向けた技術の解説
 
-設計の理由は[docs/adr/](docs/adr/README.md)のADRに書いてある．ADRは，設計を変えるときと，設計に疑問をもったときに読む．ブランチ名・コミットメッセージの規約と作業上のルールは[AGENTS.md](AGENTS.md)に書いてある．
+設計の理由は[docs/design/](docs/design/README.md)にテーマごとに書いてある．設計の理由は，設計を変えるときと，設計に疑問をもったときに読む．ブランチ名・コミットメッセージの規約と作業上のルールは[AGENTS.md](AGENTS.md)に書いてある．
 
-## 関連ADR
+## 設計の理由
 
-- [宛先などの実データと設定はスプレッドシートに置く](docs/adr/20261129-keep-recipients-and-settings-in-spreadsheet.md)
-- [RollupとesbuildでGASに置く1つのJavaScriptファイルを作る](docs/adr/20261129-bundle-with-rollup-and-esbuild.md)
-- [すべての処理を1時間おきの1つのトリガーから動かす](docs/adr/20261129-run-all-jobs-from-one-hourly-trigger.md)
+- [docs/design/README.md](docs/design/README.md): テーマごとの設計の理由の一覧

@@ -66,8 +66,8 @@ description: Use when a written document (spec, design doc, ADR, or issue) is th
   残せば，後続セッションが frontier を再構成できる)．
 - 再開時は [`grill-me` の「中断・引き継ぎ後の再開」](../grill-me/SKILL.md#中断引き継ぎ後の再開)
   に従い，checkpoint の未解決判断をユーザーとの現在の会話へ戻す．
-- 長く効く判断に触れる結論が出たら，`manage-adrs` skill の ADR 要否判定へ
-  接続する．
+- 長く効く判断に触れる結論が出たら，`manage-design` skill の記録するかの
+  判断へ接続する．
 
 ## grill-me と両方に当たるとき
 
@@ -79,4 +79,4 @@ description: Use when a written document (spec, design doc, ADR, or issue) is th
 ## 関連
 
 - `.claude/skills/grill-me/SKILL.md`(尋問の原則の正本)
-- `.claude/skills/manage-adrs/SKILL.md`(ADR 要否判定・作成)
+- `.claude/skills/manage-design/SKILL.md`(設計の理由を記録するかの判断・記録)

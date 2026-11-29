@@ -88,8 +88,6 @@ flowchart TD
 
 `test/fixtures/`の2024-01・2025-07・2026-11では，細切れOKの人を空きだけに入れていた時点の規則のもとで，割り当ての偏りの値が，すべての組み合わせを調べて求めた最善と一致した（2026-11-28，issue #38）．
 
-## 関連ADR
+## 設計の理由
 
-- [経験者の選び方で，研修できる時間を偏りの値より優先する](../../../docs/adr/20261129-prioritize-training-time-over-balance.md)
-- [勤務の偏りは「勤務時間の2乗 ÷ 出した時間」の和で測る](../../../docs/adr/20261129-balance-by-squared-hours-over-submitted.md)
-- [シフトの割り当てのテストは規則の検査と表の目視で行う](../../../docs/adr/20261129-check-shift-plans-by-rules-and-reading.md)
+- [schedule/plan/の設計の理由](../../../docs/design/plan.md)

@@ -68,10 +68,6 @@ flowchart TD
 
 「カレンダーを作る」は，「カレンダーID」に値があれば何もしない．カレンダーは「カレンダーを作る」だけが作る．「カレンダーID」を空にすると，カレンダーへの登録だけが止まる．
 
-## 関連ADR
+## 設計の理由
 
-- [募集の締めを提出期限と確認依頼の時刻の2回にする](../../docs/adr/20261129-close-requests-twice.md)
-- [シフトのメールはToを送ったアカウント自身にし，宛先をCcに入れる](../../docs/adr/20261129-send-shift-mail-to-self-with-cc.md)
-- [実行者のアカウントから送ったメールを提出として読まないようにする](../../docs/adr/20261129-skip-executor-mails-when-reading-replies.md)
-- [カレンダーの予定はタグで見分け，日ごとに比べて作り直す](../../docs/adr/20261129-sync-calendar-by-day-with-tag.md)
-- [読めない値で処理を止めず，人が気付ける形で残す](../../docs/adr/20261129-keep-unreadable-values-for-people-to-notice.md)
+- [schedule/の設計の理由](../../docs/design/schedule.md)

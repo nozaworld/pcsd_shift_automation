@@ -74,8 +74,6 @@ FROM=2026-12-07 TO=2026-12-18 pnpm test:live     # 期間を指定する
 
 まだ公開されていない月や年度のページは，「未公開」と表示する．
 
-## 関連ADR
+## 設計の理由
 
-- [シフトの割り当てのテストは規則の検査と表の目視で行う](../docs/adr/20261129-check-shift-plans-by-rules-and-reading.md)
-- [生協と学年暦のページの読み取りのテストは手元で手で動かす](../docs/adr/20261129-run-live-page-tests-by-hand.md)
-- [GASの機能を使う処理と，文字列を読む・組み立てる処理をファイルで分ける](../docs/adr/20261129-separate-gas-calls-from-text-processing.md)
+- [テストの設計の理由](../docs/design/test.md)

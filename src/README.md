@@ -45,8 +45,7 @@ GASから呼び出す関数（トリガー・メニュー・エディタから�
 
 ファイル名が`Text`・`Page`で終わるファイル，`request/shopHours.ts`，`schedule/plan/`のファイル，`lib/`のファイル（`lib/date.ts`の`formatDate`を除く）は，GASの機能を使わない．GASの機能を使わない関数は，esbuildでまとめれば手元のNode.jsで動作を確かめられる．
 
-## 関連ADR
+## 設計の理由
 
-- [src/のフォルダの間の依存の向きを決める](../docs/adr/20261129-restrict-folder-dependencies.md)
-- [GASの機能を使う処理と，文字列を読む・組み立てる処理をファイルで分ける](../docs/adr/20261129-separate-gas-calls-from-text-processing.md)
-- [RollupとesbuildでGASに置く1つのJavaScriptファイルを作る](../docs/adr/20261129-bundle-with-rollup-and-esbuild.md)
+- [src/の構成の設計の理由](../docs/design/structure.md)
+- [ビルドの設計の理由](../docs/design/build.md)

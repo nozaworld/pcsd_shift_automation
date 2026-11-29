@@ -64,8 +64,6 @@ Googleグループは，差出人をグループのアドレスに書き換え�
 
 timeLine シートにスレッドIDがない，スレッドが見つからないなど，集計を続けられないときは例外を投げる．GASはトリガーの失敗を実行者（トリガーを設定した人）にメールで知らせる．破線の部分がない返信は，ログに残して飛ばす．
 
-## 関連ADR
+## 設計の理由
 
-- [実行者のアカウントから送ったメールを提出として読まないようにする](../../docs/adr/20261129-skip-executor-mails-when-reading-replies.md)
-- [読めない値で処理を止めず，人が気付ける形で残す](../../docs/adr/20261129-keep-unreadable-values-for-people-to-notice.md)
-- [募集の締めを提出期限と確認依頼の時刻の2回にする](../../docs/adr/20261129-close-requests-twice.md)
+- [reply/の設計の理由](../../docs/design/reply.md)

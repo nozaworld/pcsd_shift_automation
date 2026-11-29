@@ -5,6 +5,7 @@
 import { addDays, dateOnOrAfter } from "../lib/date";
 import { errorMessage } from "../lib/error";
 import { ORGANIZATION_SHORT_NAME } from "../lib/organization";
+import { MAX_DAYS_FROM_SEND_TO_PERIOD_END } from "../lib/period";
 import { dateOfDateSheetName, dateSheetName, readShiftColumn } from "../sheets/dateSheet";
 import { readCalendarId, writeCalendarId } from "../sheets/settings";
 import { findShiftSentMailDates } from "../sheets/timeLine";
@@ -19,8 +20,8 @@ const EVENT_TAG_VALUE = "shift";
 // 「カレンダーを作る」で作るカレンダーの名前．
 const CALENDAR_NAME = `${ORGANIZATION_SHORT_NAME} シフト`;
 // 毎時の反映で読む募集の範囲（送信日から今日までの日数）．
-// 募集の勤務期間は，送信日の11日後の月曜日から2週間なので，送信日から35日より前の募集の期間は終わっている．
-const SYNC_WINDOW_DAYS = 35;
+// 送信日からこの日数より前に送った募集は，期間の最後の日が過ぎているので読まない．
+const SYNC_WINDOW_DAYS = MAX_DAYS_FROM_SEND_TO_PERIOD_END;
 
 // date の日の0:00から minutes 分後の日時を返す．
 function atMinutes(date: Date, minutes: number): Date {

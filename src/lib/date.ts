@@ -4,10 +4,6 @@ import { toHalfWidth } from "./format";
 
 export const WEEKDAYS_JA = ["日", "月", "火", "水", "木", "金", "土"] as const;
 
-// 2週間に1回の募集の周期の起点（月曜日）．募集の期間が，この日から数えて偶数週目の月曜日に
-// 始まるときだけ，シフト提出依頼メールを送る．2025/7/24（木）に送った募集の期間がこの日に始まる．
-const SEND_CYCLE_ORIGIN = new Date(2025, 7, 4);
-
 // 曜日の書き方（「日」「日曜」「日曜日」）から，曜日の番号（日曜日が0）を返す．読めなければ null を返す．
 export function parseWeekday(text: string): number | null {
   const match = toHalfWidth(text)
@@ -70,26 +66,6 @@ export function fiscalYearOf(date: Date): number {
 // date 以降で最初の月曜日を返す．date が月曜日なら date と同じ日を返す．
 export function mondayOnOrAfter(date: Date): Date {
   return addDays(date, (1 + 7 - date.getDay()) % 7);
-}
-
-// 募集の期間が始まる月曜日 periodStart が，周期の起点から数えて偶数週目にあたるかを返す．
-// シフト提出依頼メールは2週間に1回送るため，偶数週目に始まる期間の募集だけを送る．
-// 期間の始まりで判定するので，送る曜日を変えても，送る週と募集の期間は変わらない．
-export function isSendWeek(periodStart: Date): boolean {
-  const day = new Date(periodStart.getFullYear(), periodStart.getMonth(), periodStart.getDate());
-  // 0:00どうしの差なので，夏時間のない時間帯では1日の倍数になる．
-  const diffDays = Math.round(
-    (day.getTime() - SEND_CYCLE_ORIGIN.getTime()) / (1000 * 60 * 60 * 24),
-  );
-  const passedWeeks = Math.floor(diffDays / 7);
-  const result = passedWeeks % 2 === 0;
-
-  console.log(
-    `期間の始まり: ${day.toLocaleDateString()}，経過日数: ${diffDays}日，経過週数: ${passedWeeks}週`,
-  );
-  console.log(`送信する週か（偶数週か）: ${result}`);
-
-  return result;
 }
 
 // 月と日から，日付を引くときのキー（例: 「12/7」）を返す．

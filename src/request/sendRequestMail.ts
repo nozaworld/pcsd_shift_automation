@@ -1,8 +1,8 @@
-// シフト提出依頼メール：基準日（今日の7日後）以降の最初の月曜日から平日10日分の営業時間を送り，
-// シフトの提出を依頼する．
+// シフト提出依頼メール：募集の期間（lib/period.ts）の営業時間を送り，シフトの提出を依頼する．
 
-import { addDays, isSendWeek, isWeekend, mondayOnOrAfter, submissionDeadline } from "../lib/date";
+import { submissionDeadline } from "../lib/date";
 import { errorMessage } from "../lib/error";
+import { isSendWeek, periodDates, periodStartFor } from "../lib/period";
 import { sendMailAndGetThread } from "../mail/send";
 import { createDateSheet, dateSheetName } from "../sheets/dateSheet";
 import { readScheduleSettings, readSettings } from "../sheets/settings";
@@ -11,33 +11,13 @@ import { fetchIrregularLectureDays } from "./lectureCalendar";
 import { buildShiftRequestMail, hasWorkDay } from "./requestMailText";
 import { fetchShopSchedule, NO_SCHEDULE_INFO, scheduleKey } from "./shopSchedule";
 
-// メールに載せる営業日の数．
-const SHIFT_DAY_COUNT = 10;
-
-// 基準日を実際の日付の何日後にするか．
-const BASE_DATE_OFFSET_DAYS = 7;
-
-// start から土日を飛ばして平日を count 日分並べる．
-function listWeekdays(start: Date, count: number): Date[] {
-  const dates: Date[] = [];
-  let current = new Date(start);
-  while (dates.length < count) {
-    if (!isWeekend(current)) {
-      dates.push(current);
-    }
-    current = addDays(current, 1);
-  }
-  return dates;
-}
-
 export function sendShiftRequestEmail(): void {
   // 設定値が足りなければ，ここで例外を投げてメールを送らずに止まる．
   const { recipientEmail, autoSend } = readSettings();
   const settings = readScheduleSettings();
 
   const now = new Date();
-  // 募集の期間は，基準日以降で最初の月曜日から始まる．
-  const periodStart = mondayOnOrAfter(addDays(now, BASE_DATE_OFFSET_DAYS));
+  const periodStart = periodStartFor(now);
 
   if (!isSendWeek(periodStart)) {
     console.log("今週はシフト提出依頼メール送信の週ではありません。スキップします。");
@@ -52,7 +32,7 @@ export function sendShiftRequestEmail(): void {
     return;
   }
 
-  const dates = listWeekdays(periodStart, SHIFT_DAY_COUNT);
+  const dates = periodDates(periodStart);
   const schedule = fetchShopSchedule(dates, settings.marginMinutes);
   const shiftDays = dates.map((date) => ({
     date,

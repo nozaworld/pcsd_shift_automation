@@ -1,6 +1,6 @@
 # このリポジトリについて
 
-PCSDのメールを自動で送信するGoogle Apps Script（GAS）のリポジトリ．
+PCSDのシフトの募集から，シフトの作成と送信までを自動で行うGoogle Apps Script（GAS）のリポジトリ．
 
 人とAIエージェント（Claude Codeほか）が共通で読む開発ガイド．`CLAUDE.md`は`@AGENTS.md`の1行でこのファイルを読み込むだけなので，編集はこのファイルに対して行う．
 

@@ -27,8 +27,8 @@ const SHIFT_HEADER = "シフト";
 
 // メンバーの列が始まる列を返す．C 列の1行目が「シフト」なら新しい形なので D 列，そうでなければ C 列．
 function firstMemberColumn(sheet: Sheet): number {
-  const header = String(sheet.getRange(NAME_ROW, SHIFT_COLUMN).getValue() ?? "").trim();
-  return header === SHIFT_HEADER ? SHIFT_COLUMN + 1 : OLD_FIRST_MEMBER_COLUMN;
+  const header: unknown = sheet.getRange(NAME_ROW, SHIFT_COLUMN).getValue();
+  return String(header ?? "").trim() === SHIFT_HEADER ? SHIFT_COLUMN + 1 : OLD_FIRST_MEMBER_COLUMN;
 }
 
 // 返信を出したメンバーの列．
@@ -73,7 +73,7 @@ function dayCount(sheet: Sheet): number {
 export function findShiftColumn(sheet: Sheet): number | null {
   const lastColumn = sheet.getLastColumn();
   if (lastColumn < 1) return null;
-  const header = sheet.getRange(NAME_ROW, 1, 1, lastColumn).getValues()[0] ?? [];
+  const header: unknown[] = sheet.getRange(NAME_ROW, 1, 1, lastColumn).getValues()[0] ?? [];
   const index = header.findIndex((cell) => String(cell).trim() === SHIFT_HEADER);
   return index === -1 ? null : index + 1;
 }
@@ -83,10 +83,10 @@ export function findShiftColumn(sheet: Sheet): number | null {
 export function hasShiftPlan(sheet: Sheet): boolean {
   const column = findShiftColumn(sheet);
   if (column === null || sheet.getLastRow() < FIRST_DAY_ROW) return false;
-  return sheet
+  const cells: unknown[][] = sheet
     .getRange(FIRST_DAY_ROW, column, sheet.getLastRow() - FIRST_DAY_ROW + 1, 1)
-    .getValues()
-    .some(([cell]) => String(cell ?? "").trim() !== "");
+    .getValues();
+  return cells.some(([cell]) => String(cell ?? "").trim() !== "");
 }
 
 // address の人の列を，shifts（日付のキーからシフトの値への対応）で書き直す．
@@ -99,15 +99,13 @@ export function writeMemberShifts(
   shifts: Map<string, string>,
 ): void {
   const count = dayCount(sheet);
-  const dateKeys = sheet
-    .getRange(FIRST_DAY_ROW, DATE_COLUMN, count, 1)
-    .getValues()
-    .map(([cell]) => monthDayKeyOf(cell));
+  const dateCells: unknown[][] = sheet.getRange(FIRST_DAY_ROW, DATE_COLUMN, count, 1).getValues();
+  const dateKeys = dateCells.map(([cell]) => monthDayKeyOf(cell));
 
   const firstColumn = firstMemberColumn(sheet);
   const shiftColumn = findShiftColumn(sheet);
   const lastColumn = sheet.getLastColumn();
-  const addresses =
+  const addresses: unknown[] =
     lastColumn >= firstColumn
       ? (sheet.getRange(ADDRESS_ROW, firstColumn, 1, lastColumn - firstColumn + 1).getValues()[0] ??
         [])
@@ -140,7 +138,7 @@ export function writeMemberShifts(
 export function readDateSheet(sheet: Sheet): { members: MemberColumn[]; days: DateSheetDay[] } {
   dayCount(sheet);
   const lastColumn = Math.max(sheet.getLastColumn(), HOURS_COLUMN);
-  const values = sheet.getRange(1, 1, sheet.getLastRow(), lastColumn).getValues();
+  const values: unknown[][] = sheet.getRange(1, 1, sheet.getLastRow(), lastColumn).getValues();
   const nameRow = values[NAME_ROW - 1] ?? [];
   const addressRow = values[ADDRESS_ROW - 1] ?? [];
 
@@ -182,7 +180,7 @@ export function writeShiftColumn(sheet: Sheet, shifts: readonly string[]): numbe
 // 日付のキー（例: 「12/7」）から，その日の営業時間（B 列）への対応を返す．
 // 返信の集計が，「午前」などの書き方を時間にするときに使う．
 export function readDayHours(sheet: Sheet): Map<string, string> {
-  const rows = sheet
+  const rows: unknown[][] = sheet
     .getRange(FIRST_DAY_ROW, DATE_COLUMN, dayCount(sheet), HOURS_COLUMN)
     .getValues();
   const hoursByKey = new Map<string, string>();
@@ -202,8 +200,10 @@ export function readShiftColumn(
   const column = findShiftColumn(sheet);
   if (column === null) return null;
   const count = dayCount(sheet);
-  const rows = sheet.getRange(FIRST_DAY_ROW, DATE_COLUMN, count, HOURS_COLUMN).getValues();
-  const shifts = sheet.getRange(FIRST_DAY_ROW, column, count, 1).getValues();
+  const rows: unknown[][] = sheet
+    .getRange(FIRST_DAY_ROW, DATE_COLUMN, count, HOURS_COLUMN)
+    .getValues();
+  const shifts: unknown[][] = sheet.getRange(FIRST_DAY_ROW, column, count, 1).getValues();
   return rows.map((row, i) => ({
     label: dayLabel(row[DATE_COLUMN - 1]),
     hours: String(row[HOURS_COLUMN - 1] ?? "").trim(),

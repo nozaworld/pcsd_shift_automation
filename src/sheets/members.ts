@@ -27,7 +27,9 @@ function isChecked(value: unknown): boolean {
 // 1行目が headerName の列にチェックがある人の，小文字にしたメールアドレスを返す．
 // 列がなければ null を返す．
 function readCheckedAddresses(headerName: string): string[] | null {
-  const [header = [], ...rows] = getSheet(MEMBER_SHEET_NAME).getDataRange().getValues();
+  const [header = [], ...rows]: unknown[][] = getSheet(MEMBER_SHEET_NAME)
+    .getDataRange()
+    .getValues();
   const index = header.findIndex((cell) => String(cell).trim() === headerName);
   if (index === -1) return null;
   return rows
@@ -58,7 +60,9 @@ export type MemberInfo = { name: string; isTrainee: boolean; isFirstYear: boolea
 // warnWithoutTraineeColumn が true なら，「研修生」の列がないときにログへ警告を出す．
 // 苗字だけを使う返信の集計は毎時動くので，警告を出さない．
 export function readMembers({ warnWithoutTraineeColumn = false } = {}): Map<string, MemberInfo> {
-  const [header = [], ...rows] = getSheet(MEMBER_SHEET_NAME).getDataRange().getValues();
+  const [header = [], ...rows]: unknown[][] = getSheet(MEMBER_SHEET_NAME)
+    .getDataRange()
+    .getValues();
   const traineeIndex = header.findIndex((cell) => String(cell).trim() === TRAINEE_HEADER);
   if (traineeIndex === -1 && warnWithoutTraineeColumn) {
     console.warn(

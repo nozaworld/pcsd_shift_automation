@@ -35,7 +35,7 @@ export class Ledger {
   }
 
   // 勤務の時間を足す．
-  add(assignments: Assignment[]): void {
+  add(assignments: readonly Assignment[]): void {
     for (const a of assignments) {
       this.worked.set(a.memberId, (this.worked.get(a.memberId) ?? 0) + a.end - a.start);
     }
@@ -48,7 +48,11 @@ export class Ledger {
 }
 
 // plans のうち i 番目以外の日の勤務時間を足した Ledger を返す．i を省くと全部の日を足す．
-export function ledgerExcept(plans: DayPlan[], submitted: Map<number, number>, i = -1): Ledger {
+export function ledgerExcept(
+  plans: readonly DayPlan[],
+  submitted: Map<number, number>,
+  i = -1,
+): Ledger {
   const ledger = new Ledger(submitted);
   plans.forEach((plan, k) => {
     if (k !== i) ledger.add([...plan.staff, ...plan.training]);
@@ -57,12 +61,12 @@ export function ledgerExcept(plans: DayPlan[], submitted: Map<number, number>, i
 }
 
 // 割り当て全体の偏り（経験者と研修生の，勤務時間の2乗 ÷ 出した時間の和）を返す．
-export function totalCost(plans: DayPlan[], submitted: Map<number, number>): number {
+export function totalCost(plans: readonly DayPlan[], submitted: Map<number, number>): number {
   return ledgerExcept(plans, submitted).cost();
 }
 
 // 2週間の提出から，人ごとの出した時間（営業時間に重なる部分の合計）を返す．
-export function submittedMinutes(days: PlanDay[]): Map<number, number> {
+export function submittedMinutes(days: readonly PlanDay[]): Map<number, number> {
   const submitted = new Map<number, number>();
   for (const day of days) {
     const ranges = parseTimeRanges(day.hours);

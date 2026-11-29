@@ -39,7 +39,7 @@ export function wholeDayCandidates(
 // 経験者の選び方は，埋まる時間と人数の次に，研修できる時間（1年生でない経験者の勤務と研修生の出した時間が
 // 重なる時間）が長いものを選び，その次に偏りの値で選ぶ．learners は研修生の出した時間帯である．
 function assignStaff(
-  ranges: TimeRange[],
+  ranges: readonly TimeRange[],
   experienced: { id: number; ranges: TimeRange[] }[],
   learners: { id: number; ranges: TimeRange[] }[],
   firstYears: Set<number>,

@@ -11,7 +11,7 @@ import type { Assignment } from "./types";
 export function shortWindows(
   candidates: { id: number; ranges: TimeRange[] }[],
   range: TimeRange,
-  within?: TimeRange[],
+  within?: readonly TimeRange[],
 ): Assignment[] {
   return candidates.flatMap((p) =>
     p.ranges

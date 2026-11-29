@@ -4,7 +4,7 @@
 import { addDays, formatMonthDayWithWeekday, isWeekend, WEEKDAYS_JA } from "../lib/date";
 
 // セルの class に書かれる，その日に開講する曜日の授業．
-const LECTURE_WEEKDAYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
+const LECTURE_WEEKDAYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"] as const;
 
 // 月ごとのカレンダーの表．
 const CALENDAR_TABLE_REGEX = /<table[^>]*class="class-calendar"[^>]*>([\s\S]*?)<\/table>/g;

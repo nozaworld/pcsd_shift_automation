@@ -55,7 +55,7 @@ function eventKey(event: ShiftEvent): string {
 }
 
 // a と b が，順番を問わず同じ予定の集まりなら true を返す．
-export function sameEvents(a: ShiftEvent[], b: ShiftEvent[]): boolean {
+export function sameEvents(a: readonly ShiftEvent[], b: readonly ShiftEvent[]): boolean {
   if (a.length !== b.length) return false;
   const keysA = a.map(eventKey).sort();
   const keysB = b.map(eventKey).sort();

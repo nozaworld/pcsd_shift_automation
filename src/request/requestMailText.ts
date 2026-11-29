@@ -22,15 +22,15 @@ function formatDeadline(deadline: Date): string {
 // shiftDays に出勤日が1日でもあれば true を返す．
 // すべての日が「休業」のときだけ false を返す．営業予定を取得できなかった日（情報なし）や
 // 「エラー」の日は，出勤日の可能性があるので出勤日として扱う．
-export function hasWorkDay(shiftDays: ShiftDay[]): boolean {
+export function hasWorkDay(shiftDays: readonly ShiftDay[]): boolean {
   return shiftDays.some(({ shiftInfo }) => shiftInfo !== CLOSED);
 }
 
 // シフト提出依頼メールの件名と本文を返す．
 // shiftDays は対象の平日を日付順に並べたもの，irregularDays はイレギュラー日の説明，deadline は提出期限の日時．
 export function buildShiftRequestMail(
-  shiftDays: ShiftDay[],
-  irregularDays: string[],
+  shiftDays: readonly ShiftDay[],
+  irregularDays: readonly string[],
   deadline: Date,
 ): { subject: string; body: string } {
   const first = shiftDays[0];

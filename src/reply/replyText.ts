@@ -49,7 +49,7 @@ function clockMinutes(hour: string, minute: string | undefined): number {
 }
 
 // 時間帯の並びを「9:45-12:00/13:00-15:15」の形にする．始まりが終わりより遅い時間帯があれば null を返す．
-function formatRanges(ranges: TimeRange[]): string | null {
+function formatRanges(ranges: readonly TimeRange[]): string | null {
   if (ranges.some(({ start, end }) => start >= end)) return null;
   return ranges.map(({ start, end }) => `${formatTime(start)}-${formatTime(end)}`).join("/");
 }

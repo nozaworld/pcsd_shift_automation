@@ -41,12 +41,12 @@ export function formatTime(minutes: number): string {
 }
 
 // ranges のどれかが [start, end] をすべて含めば true を返す．
-export function covers(ranges: TimeRange[], start: number, end: number): boolean {
+export function covers(ranges: readonly TimeRange[], start: number, end: number): boolean {
   return ranges.some((r) => r.start <= start && end <= r.end);
 }
 
 // a と b の重なる部分を返す．
-export function intersect(a: TimeRange[], b: TimeRange[]): TimeRange[] {
+export function intersect(a: readonly TimeRange[], b: readonly TimeRange[]): TimeRange[] {
   const result: TimeRange[] = [];
   for (const x of a) {
     for (const y of b) {
@@ -59,7 +59,7 @@ export function intersect(a: TimeRange[], b: TimeRange[]): TimeRange[] {
 }
 
 // ranges が window と重なる長さの和を返す．
-export function overlapLength(ranges: TimeRange[], window: TimeRange): number {
+export function overlapLength(ranges: readonly TimeRange[], window: TimeRange): number {
   return ranges.reduce(
     (sum, r) => sum + Math.max(0, Math.min(r.end, window.end) - Math.max(r.start, window.start)),
     0,
@@ -67,7 +67,7 @@ export function overlapLength(ranges: TimeRange[], window: TimeRange): number {
 }
 
 // 時間帯 range のうち，items のどれにも含まれない時間（空き）を返す．
-export function gapsOf(range: TimeRange, items: TimeRange[]): TimeRange[] {
+export function gapsOf(range: TimeRange, items: readonly TimeRange[]): TimeRange[] {
   const gaps: TimeRange[] = [];
   let cursor = range.start;
   for (const a of [...items].sort((x, y) => x.start - y.start)) {
@@ -79,7 +79,7 @@ export function gapsOf(range: TimeRange, items: TimeRange[]): TimeRange[] {
 }
 
 // items の時間帯から，window と重なる部分を除く．時間帯のほかの値（担当者など）はそのまま残す．
-export function trimAround<T extends TimeRange>(items: T[], window: TimeRange): T[] {
+export function trimAround<T extends TimeRange>(items: readonly T[], window: TimeRange): T[] {
   return items.flatMap((a) => {
     if (a.end <= window.start || window.end <= a.start) return [a];
     const pieces: T[] = [];
@@ -90,7 +90,7 @@ export function trimAround<T extends TimeRange>(items: T[], window: TimeRange): 
 }
 
 // 隣り合う時間帯をつなげる．
-export function mergeRanges(ranges: TimeRange[]): TimeRange[] {
+export function mergeRanges(ranges: readonly TimeRange[]): TimeRange[] {
   const merged: TimeRange[] = [];
   for (const r of [...ranges].sort((a, b) => a.start - b.start)) {
     const prev = merged[merged.length - 1];

@@ -44,7 +44,7 @@ function staffRanges(shift: string): TimeRange[] | null {
 }
 
 // 営業時間 hours のうち，ranges のどれにも含まれない時間（空き）を返す．
-function uncovered(hours: TimeRange[], ranges: TimeRange[]): TimeRange[] {
+function uncovered(hours: readonly TimeRange[], ranges: readonly TimeRange[]): TimeRange[] {
   const gaps: TimeRange[] = [];
   const sorted = [...ranges].sort((a, b) => a.start - b.start);
   for (const range of hours) {
@@ -64,7 +64,10 @@ function uncovered(hours: TimeRange[], ranges: TimeRange[]): TimeRange[] {
 // 昼休みで分かれる日は，午前と午後を別の営業として求める．
 // 営業時間が時間の形でない日（休業など）は含めない．シフトの列を時間として読めない日は含めず，
 // その日の表記を unreadable に入れて返す．
-export function findStaffGaps(days: ScheduleDay[]): { lines: string[]; unreadable: string[] } {
+export function findStaffGaps(days: readonly ScheduleDay[]): {
+  lines: string[];
+  unreadable: string[];
+} {
   const lines: string[] = [];
   const unreadable: string[] = [];
   for (const day of days) {
@@ -86,7 +89,7 @@ export function findStaffGaps(days: ScheduleDay[]): { lines: string[]; unreadabl
 // シフト担当に確認を求めるメールの件名と本文を返す．sheetUrl は日付名のシートを開く URL．
 // 本文には，案内と URL の後に，今の内容で送ったときにメンバーに届く本文をそのまま載せる．
 export function buildConfirmMail(
-  days: ScheduleDay[],
+  days: readonly ScheduleDay[],
   sheetUrl: string,
 ): { subject: string; body: string } {
   const first = days[0];
@@ -108,7 +111,7 @@ export function buildConfirmMail(
 
 // シフトを知らせるメールの本文を返す．days は対象の日を日付順に並べたもの．
 // 経験者がいない時間が GAP_NOTICE_MINUTES 以上続くところがあれば，閉じの破線と結びの文の間に書く．
-export function buildShiftScheduleMail(days: ScheduleDay[]): string {
+export function buildShiftScheduleMail(days: readonly ScheduleDay[]): string {
   const first = days[0];
   const last = days[days.length - 1];
   if (!first || !last) {

@@ -26,7 +26,7 @@ export function scheduleKey(date: Date): string {
 // シフトの時間は，その月のページの凡例に書かれた営業時間から求める．凡例にない記号の日は「エラー」にする．
 // marginMinutes は営業時間の余白（分）．取得や解析に失敗した月は，ログを出して飛ばす．
 export function fetchShopSchedule(
-  dates: Date[],
+  dates: readonly Date[],
   marginMinutes: number = DEFAULT_SHIFT_MARGIN_MINUTES,
 ): Record<string, string> {
   const schedule: Record<string, string> = {};

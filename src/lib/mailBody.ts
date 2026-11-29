@@ -6,7 +6,7 @@ const DAYS_IN_FIRST_WEEK = 5;
 
 // 書き出し・破線で囲んだ日ごとの行・結びの文からなる本文を返す．
 // lead は破線の前の1文，lines は日ごとの行，notes は閉じの破線と結びの文の間に入れる文．
-export function buildMailBody(lead: string, lines: string[], notes = ""): string {
+export function buildMailBody(lead: string, lines: readonly string[], notes = ""): string {
   let schedule = "";
   lines.forEach((line, index) => {
     schedule += `${line}\n`;

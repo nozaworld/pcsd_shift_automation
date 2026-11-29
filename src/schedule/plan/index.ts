@@ -10,7 +10,7 @@ import type { Assignment, Member, PlanDay } from "./types";
 export type { Member, PlanDay } from "./types";
 
 // 勤務を「9:45-13:00 山田，13:00-15:15 田中」の形にする．
-function formatAssignments(assignments: Assignment[], names: Map<number, string>): string {
+function formatAssignments(assignments: readonly Assignment[], names: Map<number, string>): string {
   return [...assignments]
     .sort((a, b) => a.start - b.start)
     .map((a) => `${formatTime(a.start)}-${formatTime(a.end)} ${names.get(a.memberId) ?? ""}`)
@@ -26,8 +26,8 @@ function formatAssignments(assignments: Assignment[], names: Map<number, string>
 // - 経験者が1人も入れない日は「なし」を返す．
 // marginMinutes は営業時間の余白（分）で，短縮営業の日を見分けるのに使う．
 export function planShifts(
-  members: Member[],
-  days: PlanDay[],
+  members: readonly Member[],
+  days: readonly PlanDay[],
   marginMinutes: number = DEFAULT_SHIFT_MARGIN_MINUTES,
 ): string[] {
   const names = new Map(members.map((m) => [m.id, m.name]));

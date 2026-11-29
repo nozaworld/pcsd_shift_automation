@@ -8,7 +8,7 @@ import type { Assignment, DayPlan, PlanDay } from "./types";
 
 // 1stパス: 日付の順に，それまでの日の勤務時間をもとに1日ずつ割り当てる．
 export function firstPass(
-  days: PlanDay[],
+  days: readonly PlanDay[],
   trainees: Set<number>,
   firstYears: Set<number>,
   submitted: Map<number, number>,
@@ -23,7 +23,7 @@ export function firstPass(
 // rescued は4thパスが救った日（日の位置から救った人の id への対応）で，その日はその人を必ず入れて決め直す．
 export function secondPass(
   plans: DayPlan[],
-  days: PlanDay[],
+  days: readonly PlanDay[],
   trainees: Set<number>,
   firstYears: Set<number>,
   submitted: Map<number, number>,
@@ -54,7 +54,7 @@ export function secondPass(
 
 // 時間帯 range の中の勤務について，埋まる時間と人数（細切れOKの人を含む）を返す．
 function rangeSummary(
-  assignments: Assignment[],
+  assignments: readonly Assignment[],
   range: TimeRange,
 ): { covered: number; people: number } {
   const inside = assignments.filter((a) => a.start >= range.start && a.end <= range.end);
@@ -75,7 +75,7 @@ function keepsPriorities(
   day: PlanDay,
   candidate: DayPlan,
   normal: DayPlan,
-  wholeDay: number[],
+  wholeDay: readonly number[],
 ): boolean {
   const ranges = parseTimeRanges(day.hours) ?? [];
   if (wholeDay.length > 0) {
@@ -106,7 +106,7 @@ function keepsPriorities(
 // true を返す．どの外し方でも小さくならなければ plans を変えずに false を返す．
 function improveByExclusion(
   plans: DayPlan[],
-  days: PlanDay[],
+  days: readonly PlanDay[],
   trainees: Set<number>,
   firstYears: Set<number>,
   submitted: Map<number, number>,
@@ -142,7 +142,7 @@ function improveByExclusion(
 // 採るのは偏りが小さくなるときだけなので，繰り返しは必ず止まる．
 export function thirdPass(
   plans: DayPlan[],
-  days: PlanDay[],
+  days: readonly PlanDay[],
   trainees: Set<number>,
   firstYears: Set<number>,
   submitted: Map<number, number>,
@@ -157,8 +157,8 @@ export function thirdPass(
 // 人数が上限（入れない割り当てが上限を超えていればその人数）を超えるなら null を返す．
 // 短縮日に全時間入れる人の規則は使わない．
 function rescueDay(
-  plans: DayPlan[],
-  days: PlanDay[],
+  plans: readonly DayPlan[],
+  days: readonly PlanDay[],
   i: number,
   id: number,
   trainees: Set<number>,
@@ -187,7 +187,7 @@ function rescueDay(
 // 救った日はその人を必ず入れる日として固定し，続けて2ndパスを回してほかの日を整える．
 export function fourthPass(
   plans: DayPlan[],
-  days: PlanDay[],
+  days: readonly PlanDay[],
   trainees: Set<number>,
   firstYears: Set<number>,
   submitted: Map<number, number>,

@@ -169,7 +169,7 @@ function dayLabel(value: unknown): string {
 
 // 「シフト」の列の3行目から shifts を書き，書いた列番号を返す．列の今の値は置き換える．
 // 「シフト」の列がない古い形のシートでは，右端に列を足して書く．
-export function writeShiftColumn(sheet: Sheet, shifts: string[]): number {
+export function writeShiftColumn(sheet: Sheet, shifts: readonly string[]): number {
   let column = findShiftColumn(sheet);
   if (column === null) {
     column = sheet.getLastColumn() + 1;
@@ -225,7 +225,7 @@ export function dateOfDateSheetName(name: string): Date | null {
 // names のうち，日付が now の keepMonths か月前の日より前の日付名のシートの名前を返す．
 // keepName（最新の募集のシート）は，古くても返さない．
 export function expiredDateSheetNames(
-  names: string[],
+  names: readonly string[],
   now: Date,
   keepName: string,
   keepMonths: number,

@@ -8,6 +8,7 @@ import { ORGANIZATION_SHORT_NAME } from "../lib/organization";
 import { MAX_DAYS_FROM_SEND_TO_PERIOD_END } from "../lib/period";
 import { dateOfDateSheetName, dateSheetName, readShiftColumn } from "../sheets/dateSheet";
 import { readCalendarId, writeCalendarId } from "../sheets/settings";
+import { findSheet } from "../sheets/sheet";
 import { findShiftSentMailDates } from "../sheets/timeLine";
 import { type ShiftEvent, sameEvents, shiftEvents } from "./calendarText";
 
@@ -83,7 +84,7 @@ function syncDay(calendar: Calendar, date: Date, wanted: readonly ShiftEvent[]):
 // シートか「シフト」の列がなければ何もしない．
 function syncSheet(calendar: Calendar, sentAt: Date, from: Date): void {
   const name = dateSheetName(sentAt);
-  const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(name);
+  const sheet = findSheet(name);
   if (!sheet) return;
   const days = readShiftColumn(sheet);
   if (days === null) return;

@@ -22,7 +22,7 @@
 
 ## GASの機能
 
-`date.ts`の`formatDate`は，スクリプトのタイムゾーンで書式化するためにGASの`Utilities`と`Session`を使う．`lib/`のほかの関数は，GASの機能を使わない．
+`lib/`の関数のうちGASの機能を使うのは，`date.ts`の`formatDate`だけである．`formatDate`は，スクリプトのタイムゾーンで書式化するためにGASの`Utilities`と`Session`を使う．
 
 ## 設計の理由
 

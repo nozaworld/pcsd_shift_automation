@@ -43,7 +43,7 @@ GASから呼び出す関数（トリガー・メニュー・エディタから�
 
 ## 手元のNode.jsで確かめられるファイル
 
-ファイル名が`Text`・`Page`で終わるファイル，`request/shopHours.ts`，`schedule/plan/`のファイル，`lib/`のファイル（`lib/date.ts`の`formatDate`を除く）は，GASの機能を使わない．GASの機能を使わない関数は，esbuildでまとめれば手元のNode.jsで動作を確かめられる．
+ファイル名が`Text`・`Page`で終わるファイル，`request/shopHours.ts`，`schedule/plan/`のファイル，`lib/`のファイル（`lib/date.ts`の`formatDate`を除く）は，GASの機能を使わずに書いてあり，esbuildでまとめれば手元のNode.jsで動作を確かめられる．
 
 ## 設計の理由
 

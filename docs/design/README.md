@@ -9,7 +9,7 @@
 | ファイル | 対象 |
 |---|---|
 | [process.md](process.md) | 文書の書き方と，運用の設定の置き場所 |
-| [build.md](build.md) | ビルドと，使い方のページの出力 |
+| [build.md](build.md) | ビルド，使い方のページの出力，Node.jsの版 |
 | [structure.md](structure.md) | `src/`のフォルダの分け方と依存の向き |
 | [test.md](test.md) | テストの確かめ方 |
 | [trigger.md](trigger.md) | `src/trigger/`（毎時の実行） |

@@ -8,7 +8,7 @@ PCSDのシフトの募集から，シフトの作成と送信までを自動で�
 
 - コードはTypeScriptで書き，パッケージ管理はpnpm，整形とLintはBiome，型検査は`tsc`（TypeScript 7）で行う．
 - GASへの反映はclasp（3.x）で行う．clasp 3.xはTypeScriptを変換しないため，Rollupとesbuildで`dist/`に1つのJavaScriptファイルを出力し，`dist/`だけをpushする．
-- Node.jsは22以上．
+- Node.jsは22.23.5以上（`package.json`の`engines`）．
 
 ## リポジトリ構成
 

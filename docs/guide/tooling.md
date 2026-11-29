@@ -1,6 +1,6 @@
 # 開発の道具と運用
 
-確認日: 2026-11-29．このリポジトリは，Node.js 22以上（`package.json`の`engines`），pnpm 12.21.0（`packageManager`），Biome 2.6.8，lefthook 2.2.2，Vitest 5.1.1を使う．
+確認日: 2026-11-29．このリポジトリは，Node.js 22.23.5以上（`package.json`の`engines`．`pnpm-workspace.yaml`の`engineStrict`により，合わない版では`pnpm install`が失敗する），pnpm 12.21.0（`packageManager`），Biome 2.6.8，lefthook 2.2.2，Vitest 5.1.1を使う．
 
 ## 検査が動く場所
 

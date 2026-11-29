@@ -40,6 +40,7 @@ pnpm clasp login
 - Biome（インデントは空白2つ，1行100文字）と`tsc --noEmit`の検査を通す．`pnpm check:fix`で整形とimportの並べ替えを行う．
 - `tsconfig.json`は，`strict`に加えて，`@tsconfig/strictest`に含まれる型の検査のオプションを有効にしている．Biomeの`useLiteralKeys`は，`noPropertyAccessFromIndexSignature`が求める`process.env["FROM"]`の書き方と一致しないので切っている．
 - 定数の配列と表には`as const`を付け，関数の中で書き換えない配列の引数は`readonly T[]`にする．クラスのプロパティは，再代入しなければ`readonly`にする（Biomeの`useReadonlyClassProperties`が検査する）．`type`のプロパティには付けない．
+- シートの`getValue()`・`getValues()`の値は`any`型なので，`unknown`（`unknown[][]`）の変数で受け，`typeof`・`instanceof`で確かめるか`String()`で文字列にしてから使う．
 - GASから呼び出す関数（トリガー・メニュー・エディタからの実行）は`src/main.ts`でexportする．exportしない関数は，使われていなければビルドの出力から除かれる．
 - コード中のコメントは日本語で，過不足なく記載する．
 

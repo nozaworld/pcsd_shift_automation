@@ -45,7 +45,7 @@ export function recordSentMail(mail: SentMail): void {
 
 // timeLine シートから送信日時が最も新しい送信を返す．記録がなければ例外を投げる．
 export function findLatestSentMail(): LatestSentMail {
-  const data = getSheet(TIME_LINE_SHEET_NAME).getDataRange().getValues();
+  const data: unknown[][] = getSheet(TIME_LINE_SHEET_NAME).getDataRange().getValues();
 
   let latest: LatestSentMail | null = null;
   // 1行目は見出しなので2行目から調べる．
@@ -74,7 +74,7 @@ export function findLatestSentMail(): LatestSentMail {
 // 別のアカウントのトリガーが残っていても，同じ日に依頼メールを2通送らないために使う．
 export function hasSentMailOn(date: Date): boolean {
   const day = formatDate(date, "yyyyMMdd");
-  const data = getSheet(TIME_LINE_SHEET_NAME).getDataRange().getValues();
+  const data: unknown[][] = getSheet(TIME_LINE_SHEET_NAME).getDataRange().getValues();
   // 1行目は見出しなので2行目から調べる．
   return data.slice(1).some((row) => {
     const sentAt: unknown = row[SENT_AT_COLUMN - 1];
@@ -84,7 +84,7 @@ export function hasSentMailOn(date: Date): boolean {
 
 // timeLine シートから，作ったシフトを送った（H 列に記録がある）募集の送信日時をすべて返す．
 export function findShiftSentMailDates(): Date[] {
-  const data = getSheet(TIME_LINE_SHEET_NAME).getDataRange().getValues();
+  const data: unknown[][] = getSheet(TIME_LINE_SHEET_NAME).getDataRange().getValues();
   const dates: Date[] = [];
   // 1行目は見出しなので2行目から調べる．
   for (const row of data.slice(1)) {

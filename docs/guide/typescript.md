@@ -1,6 +1,6 @@
 # TypeScript
 
-確認日: 2026-11-28．このリポジトリは，TypeScript 7.0.2（`package.json`の`typescript`）と，GASの型定義の`@types/google-apps-script` 2.0.15を使う．
+確認日: 2026-11-29．このリポジトリは，TypeScript 7.0.2（`package.json`の`typescript`）と，GASの型定義の`@types/google-apps-script` 2.0.15を使う．
 
 ## 何をするものか
 
@@ -43,6 +43,16 @@ const hours = legend[symbol] ?? "エラー";
 ```
 
 `?.`は，左の値が`undefined`か`null`ならそこで止めて`undefined`を返す．`??`は，左の値が`undefined`か`null`のときだけ右の値を使う．このリポジトリは`noUncheckedIndexedAccess`を有効にしているので，配列の要素や`Map`から取り出した値は「ないかもしれない」型になる．そのため，`?? ""`や`if (!x) continue;`の形がコードに多く出てくる．
+
+### シートの値の受け方
+
+```ts
+const data: unknown[][] = getSheet(TIME_LINE_SHEET_NAME).getDataRange().getValues();
+const sentAt: unknown = row[SENT_AT_COLUMN - 1];
+if (sentAt instanceof Date) { ... }
+```
+
+`@types/google-apps-script`は，`getValue()`の戻り値を`any`型，`getValues()`の戻り値を`any[][]`型にしている．`any`型の値は型検査を受けないので，日時のつもりで文字列を使っても`tsc`は誤りにしない．`unknown`型は「何の値か分からない」ことを表す型で，`typeof`・`instanceof`で種類を確かめるまで，メソッドの呼び出しや別の型の引数への受け渡しを`tsc`が誤りにする．このリポジトリでは，シートの値を必ず`unknown`の変数で受け，`typeof`・`instanceof`で確かめるか，`String()`で文字列にしてから使う．値の形を検査するライブラリ（Zodなど）は，`dist/`が大きくなることと，GAS上で動くかを確かめていないことから使っていない（issue #41）．
 
 ### `import`と`export`
 

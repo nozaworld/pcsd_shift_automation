@@ -20,8 +20,9 @@ export type Settings = {
 // setting シートの表を，項目名から値への対応にして返す．
 function readSettingTable(): Map<string, unknown> {
   const table = new Map<string, unknown>();
+  const rows: unknown[][] = getSheet(SETTING_SHEET_NAME).getDataRange().getValues();
   // 1行目は見出しなので2行目から読む．
-  for (const [name, value] of getSheet(SETTING_SHEET_NAME).getDataRange().getValues().slice(1)) {
+  for (const [name, value] of rows.slice(1)) {
     const key = String(name ?? "").trim();
     if (key !== "") {
       table.set(key, value);
@@ -65,7 +66,7 @@ export function readCalendarId(): string {
 // setting シートの「カレンダーID」の行の B 列に id を書く．行がなければ最終行の次に足す．
 export function writeCalendarId(id: string): void {
   const sheet = getSheet(SETTING_SHEET_NAME);
-  const names = sheet.getRange(1, 1, Math.max(sheet.getLastRow(), 1), 1).getValues();
+  const names: unknown[][] = sheet.getRange(1, 1, Math.max(sheet.getLastRow(), 1), 1).getValues();
   // 1行目は見出しなので2行目から探す．
   const index = names.findIndex(
     ([name], i) => i > 0 && String(name ?? "").trim() === CALENDAR_ID_NAME,

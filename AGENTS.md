@@ -18,13 +18,15 @@ PCSDのメールを自動で送信するGoogle Apps Script（GAS）のリポジ�
 scripts/          規約の検査，GitHubの設定のシェルスクリプト
 src/              GASのコード（入口はsrc/main.ts，フォルダの役割はsrc/README.md）
 test/             Vitestのテストと，名字を置き換えた実際の返信のデータ（test/README.md）
+docs/design/      テーマごとの設計の理由（docs/design/README.md）
+docs/guide/       リポジトリを引き継ぐ人に向けた技術の解説
 appsscript.json   GASのマニフェスト（ビルド時にdist/へ複製する）
 rollup.config.mjs src/からdist/を作るビルドの設定
 lefthook.yml      commit・push前に動かす検査
 .editorconfig     エディタの基本の設定（整形の規則の正本はbiome.json）
 ```
 
-README.mdには，実行の手順，注意点，理由，確かめた結果など，コードから読み取れない内容だけを書く．各ファイルの処理の詳細は書かない．README.mdは`src/`の各フォルダにも置き，リポジトリ直下は全体を抽象的に，深いフォルダほど詳しく書く．同じ内容は2か所に書かず，浅いREADME.mdから深いREADME.mdへ案内する．流れや依存の向きは，必要に応じてmermaidの図で示す．フォルダを足したり役割を変えたりしたら，該当するREADME.md（全体の構成に関わるならリポジトリ直下のREADME.mdも）を更新する．
+README.mdには，仕様，実行の手順，注意点，確かめた結果など，コードから読み取れない内容だけを書く．設計の理由は`docs/design/`にテーマごとに書き，README.mdの末尾の「設計の理由」の節からリンクする．各ファイルの処理の詳細は書かない．README.mdは`src/`の各フォルダにも置き，リポジトリ直下は全体を抽象的に，深いフォルダほど詳しく書く．同じ内容は2か所に書かず，浅いREADME.mdから深いREADME.mdへ案内する．流れや依存の向きは，必要に応じてmermaidの図で示す．フォルダを足したり役割を変えたりしたら，該当するREADME.md（全体の構成に関わるならリポジトリ直下のREADME.mdも）を更新する．
 
 ## はじめに（clone後に一度だけ行う）
 
@@ -78,9 +80,10 @@ pnpm clasp login
 
 ## AIエージェント向けの補足
 
-- 設計判断を含む実装の着手前は，`grill-me`で判断を1つずつ確かめながら進める（入力に文書（仕様・ADR・issue）があれば`grill-spec`）．
+- 設計判断を含む実装の着手前は，`grill-me`で判断を1つずつ確かめながら進める（入力に文書（仕様・設計の理由・issue）があれば`grill-spec`）．
 - issueから作業を始めるときは`fix-issue`，commitメッセージは`git-commit`のskillを使う．
-- 方針を変えるときと長く続く判断（技術選定・リポジトリ全体のルール）は，`manage-adrs`に従い`docs/adr/`を確かめ，記録する．それ以外の作業では，ADRを一覧から探して読まない．
+- プロジェクトの概要は，README.mdだけを読んでつかむ．`docs/design/`は，設計を変えるときと，設計に疑問をもったときに，README.mdの「設計の理由」から開いて読む．各ファイル末尾の「経緯」の節は，変更の経緯を追うときだけ読む．
+- 方針を変えるときと長く続く判断（技術選定・リポジトリ全体のルール）は，`manage-design`に従い`docs/design/`を確かめ，記録する．
 - `docs/guide/`は，リポジトリを引き継ぐ人に向けた技術の解説なので，作業では読まない．ただし，`package.json`の依存や，ビルド・検査の道具を変えたときは，該当する`docs/guide/`の節だけを開き，内容と確認日・版を更新する．
-- 日本語の文章（README・ADR・issue・PR）を書く・推敲するときは，`japanese-natural-writing`のskillに従う．
+- 日本語の文章（README・設計の理由・issue・PR）を書く・推敲するときは，`japanese-natural-writing`のskillに従う．
 - secret（`.env`・APIキー・`~/.clasprc.json`の認証情報など）や，メールの宛先などの実データをcommitしない．

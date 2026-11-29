@@ -1,6 +1,8 @@
 // PCSD に送るメールの本文の共通の形．
 // GAS の機能を使わないので，手元の Node.js でも動作を確かめられる．
 
+import { ORGANIZATION_NAME } from "./organization";
+
 // 1週目の何日分のあとに空行を入れるか．
 const DAYS_IN_FIRST_WEEK = 5;
 
@@ -15,7 +17,7 @@ export function buildMailBody(lead: string, lines: readonly string[], notes = ""
     }
   });
   return (
-    `PCサポートデスクの皆様\n\nいつもお世話になっております．\n\n${lead}\n-----------------\n` +
+    `${ORGANIZATION_NAME}の皆様\n\nいつもお世話になっております．\n\n${lead}\n-----------------\n` +
     `${schedule}------------------${notes}\n\nよろしくお願いいたします．`
   );
 }

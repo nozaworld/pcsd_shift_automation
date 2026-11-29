@@ -20,8 +20,8 @@ issue から作業を始めるときの手順書．開発フロー（AGENTS.md�
    `grill-spec`）で認識を揃え，結論を issue 本文へ書き戻してから続行する．
 4. branch 作成: `git fetch origin && git switch -c <type>/<issue番号>-<slug> origin/main`
    （命名規約は `scripts/check-branch-name.sh` で定義している．issue 番号は任意だが，あるなら付ける）．
-5. 実装: issue の完了条件を満たす変更を書く．`pnpm check`・`pnpm typecheck`・
-   `pnpm build` が通ることを確かめる．GAS 上の動作確認（`pnpm push` と実行）は
+5. 実装: issue の完了条件を満たす変更を書く．`pnpm lint`・`pnpm typecheck`・
+   `pnpm build` が通ることを確かめる．GAS 上の動作確認（`pnpm gas:push` と実行）は
    ユーザーの指示を受けてから行う．
 6. commit: `git-commit` skill で message を生成し，ファイル経由（`-F`）で commit する．
 7. PR: ユーザーの指示があれば `gh pr create` で作る（タイトルは Conventional Commits，

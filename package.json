@@ -14,7 +14,7 @@
     "test:live": "vitest run --dir test/live",
     "lint": "biome check .",
     "lint:fix": "biome check --write .",
-    "gas:push": "pnpm build && clasp push",
+    "gas:push": "bash scripts/check-gas-push.sh && pnpm build && clasp push",
     "prepare": "lefthook install"
   },
   "devDependencies": {

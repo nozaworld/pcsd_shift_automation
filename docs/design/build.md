@@ -11,3 +11,13 @@
 - 決定: 見た目は`src/ui/usage.css`に書き，`usage.html`から`<link rel="stylesheet" href="usage.css" />`で読み込む．ビルドは，この`<link>`をCSSの中身を入れた`<style>`に置き換えて`dist/usage.html`に出力する．
 - 理由: GASにはプロジェクトのファイルをURLで配る仕組みがなく，GASのHTMLから別のCSSファイルを読み込めない．CSSを分けておくと，手元で`usage.html`をブラウザで開いて同じ見た目を確かめられる．
 - トレードオフ: `usage.html`から`<link>`の行を消すか書き換えると，ビルドが失敗する．
+
+## Node.jsの下限を22.23.5にし，engineStrictで守る
+
+- 決定: `package.json`の`engines`を`>=22.23.5`にし，`pnpm-workspace.yaml`に`engineStrict: true`を書く．CIは`node-version: 22`のまま，22系の最新版で動かす．
+- 理由: 2026-11-11のNode.jsのセキュリティリリースは16件の脆弱性を修正し，22系の修正版は22.23.5である．pnpmの`engineStrict`の既定値は`false`で，`engines`に合わない版でも`pnpm install`が成功するので，`engineStrict`を有効にして修正前の版での開発を止める．
+- トレードオフ: Node.jsを22.23.5より古い版のまま使っている開発者は，版を上げるまで`pnpm install`が失敗する．
+
+## 経緯
+
+- 2026-11-29 ~~Node.jsの下限を22にする（`engines`は`>=22`）．~~ 22.23.5より古い版に，2026-11-11のセキュリティリリースで修正された脆弱性が残るため（#65）

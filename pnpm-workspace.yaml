@@ -1,3 +1,6 @@
 allowBuilds:
   esbuild: true
   lefthook: false
+
+# package.jsonのenginesに合わないNode.jsでは，pnpm installを失敗させる．
+engineStrict: true

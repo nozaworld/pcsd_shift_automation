@@ -1,8 +1,8 @@
 # mail
 
-GmailのAPIを呼ぶ処理を置く．`GmailApp`を呼ぶのはこのフォルダのファイルだけで，ほかのフォルダはこのフォルダの関数を通してメールを送り，読む．
+GmailのAPIを呼ぶ処理を置く．ほかのフォルダは，このフォルダの関数を通してメールを送り，読む．
 
-このフォルダは`lib/`だけを読み込み，`sheets/`は読み込まない．スレッドは，timeLineシートの行（`LatestSentMail`）ではなく，スレッドIDと行番号だけを持つ`ThreadRef`で受け取る．行番号は，スレッドIDが空のときの例外の文言に使う．`LatestSentMail`は`ThreadRef`の項目を含むので，呼ぶ側はそのまま渡せる．
+このフォルダは`lib/`だけを読み込む．スレッドは，スレッドIDと行番号だけを持つ`ThreadRef`で受け取る．行番号は，スレッドIDが空のときの例外の文言に使う．timeLineシートの行の型（`LatestSentMail`）は`ThreadRef`の項目を含むので，呼ぶ側はそのまま渡せる．
 
 | ファイル | 処理 |
 |---|---|
@@ -11,12 +11,17 @@ GmailのAPIを呼ぶ処理を置く．`GmailApp`を呼ぶのはこのフォル�
 
 ## 返す値の形
 
-スレッドのメールは，`GmailMessage`ではなく，受信日時・差出人・Reply-To・本文だけを持つ`ThreadMessage`で返す．`GmailMessage`の型をこのフォルダの外に出さないので，ほかのフォルダはGmailのAPIに触れない．
-
-`readThreadMessages`はスレッドのすべてのメールを返し，絞り込まない．1通目が依頼メールであること，実行者が送ったメールを除くことなど，返信の集計の規則は`reply/`が持つ．
+スレッドのメールは，受信日時・差出人・Reply-To・本文だけを持つ`ThreadMessage`で返す．`readThreadMessages`はスレッドのすべてのメールを返す．返信の集計の規則（1通目が依頼メールであること，実行者が送ったメールを除くことなど）は`reply/`が持つ．
 
 ## 見つからないときの扱い
 
-スレッドIDが空のとき，スレッドが見つからないときは，例外を投げる．返信の集計・催促・シフトのメールの3つが同じ扱いになるよう，例外はこのフォルダが投げる．
+スレッドIDが空のとき，スレッドが見つからないときは，このフォルダが例外を投げる．
 
-メールの本文の形（破線で囲んだ日ごとの行）は`lib/mailBody.ts`が組み立てる．`lib/mailBody.ts`はGASの機能を使わないので，手元のNode.jsで確かめられるよう`lib/`に置く．
+メールの本文の形（破線で囲んだ日ごとの行）は`lib/mailBody.ts`が組み立てる．
+
+## 関連ADR
+
+- [Gmailの型とスレッドが見つからないときの例外をmail/の中に閉じ込める](../../docs/adr/20261129-hide-gmail-types-in-mail-folder.md)
+- [src/のフォルダの間の依存の向きを決める](../../docs/adr/20261129-restrict-folder-dependencies.md)
+- [依頼メールは下書きを作ってから送る](../../docs/adr/20261129-send-request-mail-via-draft.md)
+- [シフトのメールはToを送ったアカウント自身にし，宛先をCcに入れる](../../docs/adr/20261129-send-shift-mail-to-self-with-cc.md)

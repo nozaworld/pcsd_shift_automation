@@ -1,4 +1,4 @@
-# pcsd_auto_mail
+# pcsd_shift_automation
 
 PCSDのシフトの募集から，シフトの作成と送信までを自動で行うGoogle Apps Script（GAS）のプロジェクトである．コードはTypeScriptで書く．ビルドした結果をclaspでGoogleのサーバーにアップロードすると，GASのプロジェクトで実行できるようになる．
 

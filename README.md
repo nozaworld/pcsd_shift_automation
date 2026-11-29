@@ -56,7 +56,7 @@ GASのトリガーは，1時間おきに`runHourly`を呼ぶ1つだけである�
 | `pnpm test:live` | 生協と学年暦の今のページを通信で読み，期間の営業時間と注記を表示する．手元で動かす |
 | `pnpm lint` | Biomeで整形・Lint・importの並びを検査する |
 | `pnpm lint:fix` | Biomeで整形とimportの並べ替えを行い，直せるLintの指摘を直す |
-| `pnpm gas:push` | ビルドしてから`clasp push`で`dist/`をGASのプロジェクトにアップロードする |
+| `pnpm gas:push` | 実行できる状態かを検査し，ビルドしてから`clasp push`で`dist/`をGASのプロジェクトにアップロードする |
 
 ## ビルドの仕組み
 
@@ -65,6 +65,8 @@ Rollupとesbuildが`src/`をGASのV8ランタイムが解釈できる1つのJava
 ## 注意点
 
 `clasp push`は，GASのプロジェクトのファイルを`dist/`の内容で置き換える．GASエディタで直接書き加えたコードは，次の`pnpm gas:push`で失われる．コードの変更は，このリポジトリの`src/`で行う．
+
+`pnpm gas:push`は，`origin/main`の最新のcommitをcheckoutし，commitしていない変更とGitの管理下にないファイルがない状態でだけ実行できる．条件を満たさないと，`scripts/check-gas-push.sh`がアップロードの前に止める．ただし，`pnpm exec clasp push`を直接実行すると，この検査を通らずにアップロードできるため，GASへの反映には`pnpm gas:push`だけを使う．
 
 `pnpm gas:push`は本番のGASのプロジェクトを書き換えるので，Claude Codeの設定（`.claude/settings.json`）では，`clasp push`・`clasp deploy`・`pnpm gas:push`を実行のたびに確認を求める操作にしている．
 

@@ -3,6 +3,7 @@
 
 import { formatMonthDayWithWeekday } from "../lib/date";
 import { buildMailBody } from "../lib/mailBody";
+import { ORGANIZATION_NAME } from "../lib/organization";
 
 // メールに載せる1日分の営業予定．
 export type ShiftDay = {
@@ -55,7 +56,7 @@ export function buildShiftRequestMail(
   notes += `\n${formatDeadline(deadline)}までにシフトの提出をお願いします．`;
 
   return {
-    subject: `【PCサポートデスク】${period}の予定について`,
+    subject: `【${ORGANIZATION_NAME}】${period}の予定について`,
     body: buildMailBody(`${period}の営業時間をお送りします．`, lines, notes),
   };
 }

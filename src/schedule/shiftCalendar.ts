@@ -4,6 +4,7 @@
 
 import { addDays, dateOnOrAfter } from "../lib/date";
 import { errorMessage } from "../lib/error";
+import { ORGANIZATION_SHORT_NAME } from "../lib/organization";
 import { dateOfDateSheetName, dateSheetName, readShiftColumn } from "../sheets/dateSheet";
 import { readCalendarId, writeCalendarId } from "../sheets/settings";
 import { findShiftSentMailDates } from "../sheets/timeLine";
@@ -12,10 +13,11 @@ import { type ShiftEvent, sameEvents, shiftEvents } from "./calendarText";
 type Calendar = GoogleAppsScript.Calendar.Calendar;
 
 // GAS が作った予定に付けるタグ．このタグのある予定だけを消したり作り直したりする．
+// 今ある予定を見分ける値なので，組織の名前（lib/organization.ts）を変えても変えない．
 const EVENT_TAG_KEY = "pcsd";
 const EVENT_TAG_VALUE = "shift";
 // 「カレンダーを作る」で作るカレンダーの名前．
-const CALENDAR_NAME = "PCSD シフト";
+const CALENDAR_NAME = `${ORGANIZATION_SHORT_NAME} シフト`;
 // 毎時の反映で読む募集の範囲（送信日から今日までの日数）．
 // 募集の勤務期間は，送信日の11日後の月曜日から2週間なので，送信日から35日より前の募集の期間は終わっている．
 const SYNC_WINDOW_DAYS = 35;

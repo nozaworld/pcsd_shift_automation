@@ -3,6 +3,7 @@
 
 import { toHalfWidth } from "../lib/format";
 import { buildMailBody } from "../lib/mailBody";
+import { ORGANIZATION_NAME, ORGANIZATION_SHORT_NAME } from "../lib/organization";
 import { formatTime, parseTimeRanges, type TimeRange } from "../lib/timeRange";
 
 // メールに載せる1日分のシフト．
@@ -102,11 +103,11 @@ export function buildConfirmMail(
   const body =
     `シフト担当の皆様\n\n${period}のシフトを作りました．\n` +
     "シートで内容を確かめ，必要なら直してから，\n" +
-    "「PCSD」メニューの「シフトを送る」で送ってください．\n" +
+    `「${ORGANIZATION_SHORT_NAME}」メニューの「シフトを送る」で送ってください．\n` +
     `シート: ${sheetUrl}\n\n` +
     "今の内容で送ると，次の本文が届きます．\n\n" +
     `${separator}\n${buildShiftScheduleMail(days)}\n${separator}`;
-  return { subject: `【PCサポートデスク】${period}のシフトの確認のお願い`, body };
+  return { subject: `【${ORGANIZATION_NAME}】${period}のシフトの確認のお願い`, body };
 }
 
 // シフトを知らせるメールの本文を返す．days は対象の日を日付順に並べたもの．

@@ -1,9 +1,11 @@
 // スプレッドシートの「PCSD」メニューと，使い方のサイドバー．
 
+import { ORGANIZATION_SHORT_NAME } from "../lib/organization";
+
 // スプレッドシートを開いたときに GAS が呼ぶ（シンプルトリガー）．「PCSD」メニューを足す．
 export function onOpen(): void {
   SpreadsheetApp.getUi()
-    .createMenu("PCSD")
+    .createMenu(ORGANIZATION_SHORT_NAME)
     .addItem("使い方", "showUsage")
     .addItem("シフトを作り直す", "remakeShiftPlanFromMenu")
     .addItem("シフトを送る", "sendShiftScheduleFromMenu")

@@ -2,9 +2,14 @@
 
 import { errorMessage } from "../lib/error";
 
+// 名前が sheetName のシートを返す．シートがなければ null を返す．
+export function findSheet(sheetName: string): GoogleAppsScript.Spreadsheet.Sheet | null {
+  return SpreadsheetApp.getActiveSpreadsheet().getSheetByName(sheetName);
+}
+
 // 名前が sheetName のシートを返す．シートがなければ例外を投げる．
 export function getSheet(sheetName: string): GoogleAppsScript.Spreadsheet.Sheet {
-  const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(sheetName);
+  const sheet = findSheet(sheetName);
   if (!sheet) {
     throw new Error(`シート ${sheetName} が見つかりません。`);
   }

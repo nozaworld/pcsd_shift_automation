@@ -19,7 +19,7 @@ export type PlanDay = {
   availability: Map<number, TimeRange[]>;
 };
 
-// filler は，細切れOKの人として空きを埋める勤務なら true（人数の上限に数えない）．
+// filler は，細切れOKの時間帯のとおりの勤務なら true．
 export type Assignment = { memberId: number; start: number; end: number; filler?: boolean };
 
 // 1日分の割り当て．

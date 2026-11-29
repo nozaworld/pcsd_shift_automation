@@ -17,7 +17,7 @@ flowchart LR
 
 ## 準備
 
-Node.js 22以上とpnpmが必要である．Node.jsの22系は，2026-11-11のセキュリティリリースで16件の脆弱性を修正した22.23.5以上を使う（[Node.jsのお知らせ](https://nodejs.org/en/blog/vulnerability/november-2026-security-releases)）．
+Node.js 22以上とpnpmが必要である．Node.jsの22系は，2026-11-11のセキュリティリリースで16件の脆弱性を修正した22.23.5以上を使う（Node.jsのブログの[Wednesday, November 11, 2026 Security Releases](https://nodejs.org/en/blog/vulnerability/november-2026-security-releases)）．
 
 clone後に次を一度だけ実行する．`pnpm install`は，依存を入れたあとにprepareスクリプトでlefthookのフック（pre-commit・commit-msg・pre-push）を`.git/hooks`に入れる．
 

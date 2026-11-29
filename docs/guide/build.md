@@ -1,6 +1,6 @@
 # ビルドとGASへの反映（Rollup・esbuild・clasp）
 
-確認日: 2026-11-21．このリポジトリは，Rollup 4.68.6，esbuild 0.28.2（`rollup-plugin-esbuild` 6.2.1から使う），clasp 3.4.1を使う．
+確認日: 2026-11-29．このリポジトリは，Rollup 4.68.6，esbuild 0.28.2（`rollup-plugin-esbuild` 6.2.1から使う），clasp 3.4.1を使う．
 
 ## 全体の流れ
 
@@ -11,7 +11,7 @@ flowchart LR
   C -->|clasp push| D["GAS のプロジェクト"]
 ```
 
-`pnpm build`がRollupとesbuildを動かし，`pnpm push`がビルドしてから`clasp push`を動かす．
+`pnpm build`がRollupとesbuildを動かし，`pnpm gas:push`がビルドしてから`clasp push`を動かす．
 
 ## Rollup
 
@@ -21,7 +21,7 @@ Rollupは，`import`と`export`でつながった複数のファイルを，1つ
 
 ### このリポジトリで使う理由
 
-GASは`import`と`export`を解釈しない．GASのプロジェクトの複数のファイルは，同じ1つの場所で順に読み込まれる．そのため，ファイルを分けて書いたコードは，GASへ送る前に1つにまとめる必要がある．
+GASは`import`と`export`を解釈しない．GASのプロジェクトの複数のファイルは，同じ1つの場所で順に読み込まれる．そのため，ファイルを分けて書いたコードは，GASのプロジェクトにアップロードする前に1つにまとめる必要がある．
 
 ### 読むのに要る知識
 
@@ -49,7 +49,7 @@ claspは，手元のファイルとGASのプロジェクトのファイルをや
 
 ### このリポジトリで使う理由
 
-GASエディタで直接書くと，Gitで変更を管理できない．claspを使うと，コードをこのリポジトリで管理し，検査を通したものだけをGASへ送れる．clasp 3からは，claspがTypeScriptを変換しなくなった．そのため，このリポジトリはRollupとesbuildで変換した`dist/`だけを送る．
+GASエディタで直接書くと，Gitで変更を管理できない．claspを使うと，コードをこのリポジトリで管理し，検査を通したものだけをGASのプロジェクトにアップロードできる．clasp 3からは，claspがTypeScriptを変換しなくなった．そのため，このリポジトリはRollupとesbuildで変換した`dist/`だけを送る．
 
 ### 読むのに要る知識
 

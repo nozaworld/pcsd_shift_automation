@@ -5,14 +5,14 @@
       "Bash(gh *)",
       "Bash(pnpm build)",
       "Bash(pnpm typecheck)",
-      "Bash(pnpm check)",
-      "Bash(pnpm check:fix)"
+      "Bash(pnpm lint)",
+      "Bash(pnpm lint:fix)"
     ],
     "ask": [
       "Bash(gh repo delete*)",
       "Bash(*clasp push*)",
       "Bash(*clasp deploy*)",
-      "Bash(pnpm push)"
+      "Bash(pnpm gas:push)"
     ],
     "deny": ["Bash(rm -rf *)", "Bash(git push --force*)", "Bash(git reset --hard*)"]
   }

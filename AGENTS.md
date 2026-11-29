@@ -39,7 +39,7 @@ pnpm clasp login
 
 ## コーディング規約
 
-- Biome（インデントは空白2つ，1行100文字）と`tsc --noEmit`の検査を通す．`pnpm check:fix`で整形とimportの並べ替えを行う．
+- Biome（インデントは空白2つ，1行100文字）と`tsc --noEmit`の検査を通す．`pnpm lint:fix`で整形とimportの並べ替えを行う．
 - `tsconfig.json`は，`strict`に加えて，`@tsconfig/strictest`に含まれる型の検査のオプションを有効にしている．Biomeの`useLiteralKeys`は，`noPropertyAccessFromIndexSignature`が求める`process.env["FROM"]`の書き方と一致しないので切っている．
 - 定数の配列と表には`as const`を付け，関数の中で書き換えない配列の引数は`readonly T[]`にする．クラスのプロパティは，再代入しなければ`readonly`にする（Biomeの`useReadonlyClassProperties`が検査する）．`type`のプロパティには付けない．
 - シートの`getValue()`・`getValues()`の値は`any`型なので，`unknown`（`unknown[][]`）の変数で受け，`typeof`・`instanceof`で確かめるか`String()`で文字列にしてから使う．
@@ -66,8 +66,8 @@ pnpm clasp login
 - ファイルの作成・編集，コマンドの実行は，明示的な指示がない限り行わない．
 - 作業内容やコマンドは，実行前に提示し，承認を得てから実行する．
 - コミットは，このルールの例外とする．機能ごとに，私の指示なしに，適切なコメント（コミットメッセージ）をつけて適宜行うこと．コミットは作業用のブランチ（`<type>/<slug>`）上で行い，mainには直接コミットしない．
-- push・PRの作成・merge，GASへの反映（`pnpm push`・`clasp push`・`clasp deploy`）は，私の指示を受けてから行う．
-- 実装や修正を行った場合は，`pnpm check`・`pnpm typecheck`・`pnpm build`・`pnpm test`を通してから完了を報告する．GAS上で実行していない動作は，確かめたと書かない．
+- push・PRの作成・merge，GASへの反映（`pnpm gas:push`・`clasp push`・`clasp deploy`）は，私の指示を受けてから行う．
+- 実装や修正を行った場合は，`pnpm lint`・`pnpm typecheck`・`pnpm build`・`pnpm test`を通してから完了を報告する．GAS上で実行していない動作は，確かめたと書かない．
 - rm -rfなど破壊的な操作は，疑わしい場合に，その旨を明示して報告する．
 - 長い実行ログや設定の全文は，まず必要な項目とエラーの周辺だけを読み，足りなければ範囲を広げる．
 - メールの宛先・本文の実データ（氏名・メールアドレスなど）は，AIに渡さず，コードやissueに書かない．

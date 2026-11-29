@@ -27,7 +27,7 @@ pnpmは，Node.jsのパッケージ（ライブラリと道具）を入れて，
 
 ## Biome
 
-Biomeは，コードの整形（フォーマッター）と，誤りやすい書き方の検出（リンター）を1つで行う道具である．`pnpm check`が検査し，`pnpm check:fix`が整形とimportの並べ替えを行う．設定は`biome.json`にあり，インデントは空白2つ，1行100文字である．Markdownのファイルは検査しない．リンターは推奨の規則を使い，`useLiteralKeys`を切って，`useReadonlyClassProperties`（再代入しないクラスのプロパティに`readonly`を求める規則）を足している．`useLiteralKeys`は`process.env["FROM"]`を`process.env.FROM`に直すよう指摘し，型検査の`noPropertyAccessFromIndexSignature`（[typescript.md](typescript.md)）が求める書き方と一致しないためである．
+Biomeは，コードの整形（フォーマッター）と，誤りやすい書き方の検出（リンター）を1つで行う道具である．`pnpm lint`が検査し，`pnpm lint:fix`が整形とimportの並べ替えを行う．設定は`biome.json`にあり，インデントは空白2つ，1行100文字である．Markdownのファイルは検査しない．リンターは推奨の規則を使い，`useLiteralKeys`を切って，`useReadonlyClassProperties`（再代入しないクラスのプロパティに`readonly`を求める規則）を足している．`useLiteralKeys`は`process.env["FROM"]`を`process.env.FROM`に直すよう指摘し，型検査の`noPropertyAccessFromIndexSignature`（[typescript.md](typescript.md)）が求める書き方と一致しないためである．
 
 - [Biomeの公式の資料](https://biomejs.dev/guides/getting-started/)
 
@@ -41,7 +41,7 @@ Vitestは，AIエージェントの中で動いていると判定すると，成
 
 ## lefthook
 
-lefthookは，Gitのフック（`git commit`や`git push`の直前に動くスクリプト）を設定ファイルで管理する道具である．設定は`lefthook.yml`にあり，`pnpm install`がフックを`.git/hooks`に入れる．検査に通らないと，コミットやpushが止められる．止められたときは，表示された検査の名前を見て直す．Biomeの整形の違いなら，`pnpm check:fix`で直る．
+lefthookは，Gitのフック（`git commit`や`git push`の直前に動くスクリプト）を設定ファイルで管理する道具である．設定は`lefthook.yml`にあり，`pnpm install`がフックを`.git/hooks`に入れる．検査に通らないと，コミットやpushが止められる．止められたときは，表示された検査の名前を見て直す．Biomeの整形の違いなら，`pnpm lint:fix`で直る．
 
 - [lefthookの公式の資料](https://lefthook.dev/)
 

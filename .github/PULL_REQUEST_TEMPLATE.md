@@ -15,7 +15,7 @@
 
 ## 動作確認
 
-<!-- pnpm check・pnpm typecheck・pnpm buildの結果と，GAS上で何を実行して何を確かめたか -->
+<!-- pnpm lint・pnpm typecheck・pnpm buildの結果と，GAS上で何を実行して何を確かめたか -->
 -
 
 ## 確認してほしいところ

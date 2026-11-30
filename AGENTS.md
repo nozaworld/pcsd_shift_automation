@@ -20,6 +20,7 @@ src/              GASのコード（入口はsrc/main.ts，フォルダの役割
 test/             Vitestのテストと，名字を置き換えた実際の返信のデータ（test/README.md）
 docs/design/      テーマごとの設計の理由（docs/design/README.md）
 docs/guide/       リポジトリを引き継ぐ人に向けた技術の解説
+LICENSE           MIT License
 appsscript.json   GASのマニフェスト（ビルド時にdist/へ複製する）
 rollup.config.mjs src/からdist/を作るビルドの設定
 lefthook.yml      commit・push前に動かす検査

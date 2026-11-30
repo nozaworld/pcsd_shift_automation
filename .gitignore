@@ -12,7 +12,7 @@ dist/
 
 # ローカル個人用設定
 .claude/settings.local.json
-# claspの送り先（人ごとに.clasp.example.jsonから作る）
+# claspの送り先（CIのdeployのjobが作る）
 .clasp.json
 
 # ログファイル

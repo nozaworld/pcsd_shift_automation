@@ -1,6 +1,6 @@
 # ビルドとGASへの反映（Rollup・esbuild・clasp）
 
-確認日: 2026-11-29．このリポジトリは，Rollup 4.68.6，esbuild 0.28.2（`rollup-plugin-esbuild` 6.2.1から使う），clasp 3.4.1を使う．
+確認日: 2026-11-30．このリポジトリは，Rollup 4.68.6，esbuild 0.28.2（`rollup-plugin-esbuild` 6.2.1から使う），clasp 3.4.1を使う．
 
 ## 全体の流れ
 
@@ -11,7 +11,7 @@ flowchart LR
   C -->|clasp push| D["GAS のプロジェクト"]
 ```
 
-`pnpm build`がRollupとesbuildを動かし，`pnpm gas:push`がビルドしてから`clasp push`を動かす．
+`pnpm build`がRollupとesbuildを動かす．`clasp push`は，mainへのmergeのときにGitHub Actionsのdeployのjobが動かす（README.mdの「GASへの反映」）．
 
 ## Rollup
 
@@ -53,7 +53,7 @@ GASエディタで直接書くと，Gitで変更を管理できない．claspを
 
 ### 読むのに要る知識
 
-- **送り先とフォルダ:** 送り先は`.clasp.json`の`scriptId`で，送るフォルダは`rootDir`の`dist`である．`.clasp.json`は人ごとに手元で作り，コミットしない．
+- **送り先とフォルダ:** 送り先は`.clasp.json`の`scriptId`で，送るフォルダは`rootDir`の`dist`である．`.clasp.json`はdeployのjobが，GitHubに登録した`GAS_SCRIPT_ID`から作る．
 - **`clasp push`の置き換え:** `clasp push`は，GASのプロジェクトのファイルを全部置き換える．GASエディタで直接書き加えたコードは消える．
 
 ### 権限の仕組み
@@ -62,8 +62,12 @@ GASエディタで直接書くと，Gitで変更を管理できない．claspを
 
 `clasp push`で送る人と，トリガーを作った人は，別のアカウントでもよい．トリガーの処理は，`clasp push`した人ではなく，トリガーを作った人の権限で動く（[gas.md](gas.md)）．claspからGASを操作するには，そのアカウントの設定で「Google Apps Script API」をオンにしておく必要がある．
 
+`clasp login`は，ログインしたアカウントの認証情報（refresh tokenを含む）を`~/.clasprc.json`に保存する．GitHub Actionsのdeployのjobは，実行用の共有アカウントで作ったこのファイルの全文をsecretから書き出して`clasp push`を行う．Apps Script APIはサービスアカウントの認証を受け付けないので，人のアカウントの認証情報を使う．refresh tokenは，6か月使われないと失効する．
+
 ## 資料
 
 - [Rollupの公式の資料](https://rollupjs.org/introduction/)
 - [esbuildの公式の資料](https://esbuild.github.io/)
 - [claspのリポジトリ（README）](https://github.com/google/clasp)
+- [Apps Script APIの関数の実行（サービスアカウントで使えないことの記載）](https://developers.google.com/apps-script/api/how-tos/execute)
+- [GoogleのOAuth 2.0のrefresh tokenの期限](https://developers.google.com/identity/protocols/oauth2#expiration)

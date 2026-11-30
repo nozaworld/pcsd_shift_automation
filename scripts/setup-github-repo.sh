@@ -3,7 +3,9 @@
 #   1. .github/labels.yml のラベルを作成・更新する。--prune 指定時は、定義に無いラベルを削除する
 #   2. merge 方式を squash のみにし、squash commit の件名を PR タイトルに固定し、
 #      merge 後に head branch を自動削除する
-#   3. 既定ブランチに ruleset「main-protection」を適用する
+#   3. 本番の GAS へ反映する job が使う environment「production」を作り、使える branch を main だけにする
+#      （secret の CLASPRC_JSON と variable の GAS_SCRIPT_ID は README.md の手順で手で登録する）
+#   4. 既定ブランチに ruleset「main-protection」を適用する
 #      （PR 必須・pr-checks と code-checks の pass 必須・merge は squash のみ・
 #        linear history・force push と削除の禁止。1 人開発なので approve は必須にしない。
 #        repo の admin だけは、PR の merge 時に限り CI を待たずに merge できる）
@@ -19,6 +21,8 @@ DRY_RUN=0
 PRUNE=0
 SKIP_RULESET=0
 RULESET_NAME="main-protection"
+ENVIRONMENT_NAME="production"
+DEPLOY_BRANCH="main"
 # bypass_actors の actor_id 5 は GitHub の組み込みロール「admin」を指す
 REQUIRED_CHECKS=("pr-checks" "code-checks")
 
@@ -28,7 +32,7 @@ while [[ $# -gt 0 ]]; do
     --prune) PRUNE=1; shift;;
     --skip-ruleset) SKIP_RULESET=1; shift;;
     --dry-run) DRY_RUN=1; shift;;
-    -h|--help) sed -n '2,13p' "$0" | sed -E 's/^# ?//'; exit 0;;
+    -h|--help) sed -n '2,16p' "$0" | sed -E 's/^# ?//'; exit 0;;
     *) echo "不明な引数: $1" >&2; exit 2;;
   esac
 done
@@ -109,7 +113,23 @@ run gh api -X PATCH "repos/$REPO" --silent \
   -F delete_branch_on_merge=true \
   -f squash_merge_commit_title=PR_TITLE -f squash_merge_commit_message=PR_BODY
 
-# 3. ruleset
+# 3. environment
+echo "▶ environment「${ENVIRONMENT_NAME}」を作り、使える branch を ${DEPLOY_BRANCH} だけにする"
+# custom_branch_policies を true にすると、下で足した branch の規則に合う branch だけが使える
+run gh api -X PUT "repos/$REPO/environments/$ENVIRONMENT_NAME" --input - --silent <<'JSON'
+{ "deployment_branch_policy": { "protected_branches": false, "custom_branch_policies": true } }
+JSON
+# 同じ名前の規則を 2 つ作れないので、無いときだけ足す
+policy_names="$(gh api "repos/$REPO/environments/$ENVIRONMENT_NAME/deployment-branch-policies" \
+  --jq '.branch_policies[].name' 2>/dev/null || true)"
+if grep -qxF "$DEPLOY_BRANCH" <<< "$policy_names"; then
+  echo "  branch の規則「${DEPLOY_BRANCH}」は既にある"
+else
+  run gh api -X POST "repos/$REPO/environments/$ENVIRONMENT_NAME/deployment-branch-policies" \
+    --silent -f name="$DEPLOY_BRANCH" -f type=branch
+fi
+
+# 4. ruleset
 if [[ $SKIP_RULESET -eq 1 ]]; then
   echo "▶ ruleset の適用をスキップ（--skip-ruleset）"
   exit 0

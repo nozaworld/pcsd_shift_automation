@@ -1,5 +1,6 @@
-# TypeScriptコードの検査（ロックファイルの整合・Biome・型検査・ビルド・テスト）．
-# mainのruleset（scripts/setup-github-repo.sh）がこのjob（code-checks）のpassをmergeの条件にしている．
+# TypeScriptコードの検査（ロックファイルの整合・Biome・型検査・ビルド・テスト）と，本番のGASへの反映．
+# mainのruleset（scripts/setup-github-repo.sh）がjob（code-checks）のpassをmergeの条件にしている．
+# mainへのpushでは，code-checksが通ったときだけ，job（deploy）がclasp pushで本番のGASのプロジェクトに反映する．
 name: code-checks
 
 on:
@@ -13,7 +14,8 @@ permissions:
 
 concurrency:
   group: code-checks-${{ github.ref }}
-  cancel-in-progress: true
+  # PRでは古い検査を取り消す．mainでは取り消さず，反映を途中で止めない
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   code-checks:
@@ -41,3 +43,43 @@ jobs:
       # 実際の返信（名字を置き換えたもの）から作ったシフトが，割り当ての規則を守っているかを確かめる
       - name: テスト
         run: pnpm test
+
+  deploy:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: code-checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # secretとvariableはenvironment「production」に置く．mainからのjobだけが使える（scripts/setup-github-repo.sh）
+    environment: production
+    # 反映を1つずつ行う．待っている反映は，より新しいmainの反映に置き換わる
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: pnpm
+      - name: 依存を入れる
+        run: pnpm install --frozen-lockfile
+      - name: ビルド
+        run: pnpm build
+      - name: claspの認証情報と送り先を書き出す
+        env:
+          CLASPRC_JSON: ${{ secrets.CLASPRC_JSON }}
+          GAS_SCRIPT_ID: ${{ vars.GAS_SCRIPT_ID }}
+        run: |
+          if [ -z "$CLASPRC_JSON" ] || [ -z "$GAS_SCRIPT_ID" ]; then
+            echo "::error::environment「production」に，secretのCLASPRC_JSONとvariableのGAS_SCRIPT_IDを登録してください（README.mdの「GASへの反映」）"
+            exit 1
+          fi
+          umask 077
+          printf '%s' "$CLASPRC_JSON" > "$HOME/.clasprc.json"
+          jq -n --arg id "$GAS_SCRIPT_ID" '{scriptId: $id, rootDir: "dist"}' > .clasp.json
+      # --forceがないと，対話できない環境ではappsscript.jsonの上書きの確認が「いいえ」になり，送信が飛ばされる
+      - name: 本番のGASのプロジェクトに反映する
+        run: pnpm exec clasp push --force

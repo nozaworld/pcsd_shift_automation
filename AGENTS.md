@@ -7,7 +7,7 @@ PCSDのシフトの募集から，シフトの作成と送信までを自動で�
 ## 環境
 
 - コードはTypeScriptで書き，パッケージ管理はpnpm，整形とLintはBiome，型検査は`tsc`（TypeScript 7）で行う．
-- GASへの反映はclasp（3.x）で行う．clasp 3.xはTypeScriptを変換しないため，Rollupとesbuildで`dist/`に1つのJavaScriptファイルを出力し，`dist/`だけをpushする．
+- GASへの反映は，mainへのmergeでGitHub Actionsのdeployのjobがclasp（3.x）で行う．clasp 3.xはTypeScriptを変換しないため，Rollupとesbuildで`dist/`に1つのJavaScriptファイルを出力し，`dist/`だけをpushする．
 - Node.jsは22.23.5以上（`package.json`の`engines`）．
 
 ## リポジトリ構成
@@ -32,10 +32,7 @@ README.mdには，仕様，実行の手順，注意点，確かめた結果な�
 
 ```sh
 pnpm install   # prepareスクリプトがlefthookのフック（pre-commit・commit-msg・pre-push）を入れる
-pnpm clasp login
 ```
-
-`.clasp.json`の作り方はREADME.mdを参照する．
 
 ## コーディング規約
 
@@ -66,7 +63,7 @@ pnpm clasp login
 - ファイルの作成・編集，コマンドの実行は，明示的な指示がない限り行わない．
 - 作業内容やコマンドは，実行前に提示し，承認を得てから実行する．
 - コミットは，このルールの例外とする．機能ごとに，私の指示なしに，適切なコメント（コミットメッセージ）をつけて適宜行うこと．コミットは作業用のブランチ（`<type>/<slug>`）上で行い，mainには直接コミットしない．
-- push・PRの作成・merge，GASへの反映（`pnpm gas:push`・`clasp push`・`clasp deploy`）は，私の指示を受けてから行う．
+- push・PRの作成・merge（mergeすると本番のGASに反映される）は，私の指示を受けてから行う．手元からの`clasp push`・`clasp deploy`は行わない．
 - 実装や修正を行った場合は，`pnpm lint`・`pnpm typecheck`・`pnpm build`・`pnpm test`を通してから完了を報告する．GAS上で実行していない動作は，確かめたと書かない．
 - rm -rfなど破壊的な操作は，疑わしい場合に，その旨を明示して報告する．
 - 長い実行ログや設定の全文は，まず必要な項目とエラーの周辺だけを読み，足りなければ範囲を広げる．

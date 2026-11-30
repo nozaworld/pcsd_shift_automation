@@ -23,16 +23,36 @@ clone後に次を一度だけ実行する．`pnpm install`は，依存を入れ�
 
 ```sh
 pnpm install
-pnpm clasp login
 ```
 
-claspがGASのプロジェクトを読み書きするには，GoogleアカウントのApps Script APIを有効にしておく必要がある．開発者は，<https://script.google.com/home/usersettings>で「Google Apps Script API」をオンにする．
+## GASへの反映
 
-アップロード先のGASのプロジェクトは，リポジトリ直下の`.clasp.json`で指定する．`.clasp.json`は人ごとに手元で作り，`.gitignore`に入れてある．ひな形の`.clasp.example.json`をコピーし，`scriptId`の値を，GASエディタの「プロジェクトの設定」にある「スクリプトID」に書き換える．`rootDir`はビルドの出力先の`dist`のままにする．
+本番のGASのプロジェクトへの反映は，GitHub Actionsだけが行う．mainにPRをmergeすると，code-checksのworkflowが検査を行い，検査が通ったときだけdeployのjobが`clasp push`でGASのプロジェクトのファイルを`dist/`の内容で置き換える．手元から本番へ反映する手順は，このリポジトリには用意していない．
+
+反映に失敗すると，GitHubがmergeした人にメールで知らせる．mergeした人は，Actionsの画面でdeployのjobのログを読んで原因を直し，jobを再実行する．`invalid_grant`のエラーで失敗したときは，認証情報が使えなくなっているので，次の節の手順で登録し直す．
+
+deployのjobは，GitHubのenvironment「production」に置いた次の2つを使う．environment「production」はmainからのjobだけが使えるように，`scripts/setup-github-repo.sh`が設定する．
+
+| 名前 | 種類 | 値 |
+|---|---|---|
+| `CLASPRC_JSON` | secret | 実行用の共有アカウントで`clasp login`したときに作られる`.clasprc.json`の全文 |
+| `GAS_SCRIPT_ID` | variable | GASエディタの「プロジェクトの設定」にある「スクリプトID」 |
+
+### 認証情報の登録と更新
+
+Apps Script APIはサービスアカウントでは使えないので，deployのjobは，実行用の共有アカウントの認証情報で`clasp push`を行う．共有アカウントがGASのプロジェクトを書き換えるには，共有アカウントが，GASを紐付けたスプレッドシートの編集者であり，<https://script.google.com/home/usersettings>で「Google Apps Script API」をオンにしている必要がある．
+
+登録する人は，リポジトリの管理者の権限で次を実行する．`clasp_config_auth`で保存先を一時的なフォルダに変えるのは，登録する人が自分のアカウントで使っている`~/.clasprc.json`を上書きしないためである．`clasp login`がブラウザを開いたら，共有アカウントでログインする．
 
 ```sh
-cp .clasp.example.json .clasp.json
+auth_dir="$(mktemp -d)"
+clasp_config_auth="$auth_dir/.clasprc.json" pnpm exec clasp login
+gh secret set CLASPRC_JSON --env production < "$auth_dir/.clasprc.json"
+rm "$auth_dir/.clasprc.json"
+gh variable set GAS_SCRIPT_ID --env production --body "<スクリプトID>"
 ```
+
+登録した認証情報は，6か月使われなかったとき（6か月mainへのmergeがなかったとき）と，共有アカウントのGoogleの設定でclaspへのアクセスを取り消したときに使えなくなる（Googleの[refresh tokenの期限](https://developers.google.com/identity/protocols/oauth2#expiration)）．使えなくなったら，上の手順の先頭から4行を実行して登録し直す．
 
 ## トリガー
 
@@ -44,7 +64,7 @@ GASのトリガーは，1時間おきに`runHourly`を呼ぶ1つだけである�
 
 ### 権限の承認のやり直し
 
-コードが新しいGoogleのサービス（例: カレンダー）を使うようになると，反映（`pnpm gas:push`）の後に，そのサービスの権限の承認が要る．トリガーから実行するには，スクリプトが使うサービスの権限をすべて承認しておく必要があり，承認をやり直すまで毎時のトリガーが失敗する．反映した後は，次のトリガーが動く前に，スプレッドシートの「PCSD」メニューの「使い方」を押し，承認の画面で許可する．承認はスクリプト全体が使うサービスについて求められるので，何も書き込まない「使い方」でも承認できる．
+コードが新しいGoogleのサービス（例: カレンダー）を使うようになると，mainへのmergeで反映された後に，そのサービスの権限の承認が要る．トリガーから実行するには，スクリプトが使うサービスの権限をすべて承認しておく必要があり，承認をやり直すまで毎時のトリガーが失敗する．そのようなPRをmergeした人は，deployのjobが終わった後，次のトリガーが動く前に，トリガーを設定したアカウントでスプレッドシートの「PCSD」メニューの「使い方」を押し，承認の画面で許可する．PRのテンプレートの確認の項目が，この承認を忘れないように促す．承認はスクリプト全体が使うサービスについて求められるので，何も書き込まない「使い方」でも承認できる．
 
 ## コマンド
 
@@ -56,7 +76,6 @@ GASのトリガーは，1時間おきに`runHourly`を呼ぶ1つだけである�
 | `pnpm test:live` | 生協と学年暦の今のページを通信で読み，期間の営業時間と注記を表示する．手元で動かす |
 | `pnpm lint` | Biomeで整形・Lint・importの並びを検査する |
 | `pnpm lint:fix` | Biomeで整形とimportの並べ替えを行い，直せるLintの指摘を直す |
-| `pnpm gas:push` | 実行できる状態かを検査し，ビルドしてから`clasp push`で`dist/`をGASのプロジェクトにアップロードする |
 
 ## ビルドの仕組み
 
@@ -64,11 +83,9 @@ Rollupとesbuildが`src/`をGASのV8ランタイムが解釈できる1つのJava
 
 ## 注意点
 
-`clasp push`は，GASのプロジェクトのファイルを`dist/`の内容で置き換える．GASエディタで直接書き加えたコードは，次の`pnpm gas:push`で失われる．コードの変更は，このリポジトリの`src/`で行う．
+`clasp push`は，GASのプロジェクトのファイルを`dist/`の内容で置き換える．GASエディタで直接書き加えたコードは，次のmainへのmergeで失われる．コードの変更は，このリポジトリの`src/`で行う．
 
-`pnpm gas:push`は，`origin/main`の最新のcommitをcheckoutし，commitしていない変更とGitの管理下にないファイルがない状態でだけ実行できる．条件を満たさないと，`scripts/check-gas-push.sh`がアップロードの前に止める．ただし，`pnpm exec clasp push`を直接実行すると，この検査を通らずにアップロードできるため，GASへの反映には`pnpm gas:push`だけを使う．
-
-`pnpm gas:push`は本番のGASのプロジェクトを書き換えるので，Claude Codeの設定（`.claude/settings.json`）では，`clasp push`・`clasp deploy`・`pnpm gas:push`を実行のたびに確認を求める操作にしている．
+スプレッドシートの編集者は，紐付いたGASのプロジェクトも編集できるので，自分のアカウントで`clasp login`すれば，手元から`clasp push`で本番を書き換えられる．運用者はsetting シートを書き換えるので，編集者から外すことはできない．本番のコードとmainの間にディスクレパンシーを生じさせないため，手元から`clasp push`を実行しない．Claude Codeの設定（`.claude/settings.json`）では，`clasp push`と`clasp deploy`を実行のたびに確認を求める操作にしている．
 
 ## ほかのREADME
 

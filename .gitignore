@@ -14,6 +14,8 @@ dist/
 .claude/settings.local.json
 # claspの送り先（人ごとに.clasp.example.jsonから作る）
 .clasp.json
+# 検証用のGASのプロジェクトの送り先（pnpm exec clasp push -P .clasp.test.json で使う）
+.clasp.test.json
 
 # ログファイル
 *.log

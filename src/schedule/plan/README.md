@@ -24,6 +24,10 @@ flowchart TD
 
 依存は矢印の向き（読み込む側から読み込まれる側）に限る．どのファイルも，共通の型を`types.ts`から，時間帯の計算（重なり，空き，つなげる処理など）を[`lib/timeRange.ts`](../../lib/timeRange.ts)から読み込む．図では，この2つへの矢印を省いている．
 
+## Rustの実装
+
+割り当ては，同じ規則をRustで書いた[`crates/plan/`](../../../crates/plan/)にもある．締めは`wasm.ts`の`planShiftsWasm`でwasmの実装を呼ぶ．TypeScriptの実装（`planShifts`）は，移行が終わるまで，結果を比べるために残す．ファイルの対応は，`range.ts`・`day.ts`・`passes.ts`・`ledger.ts`・`rules.ts`・`types.ts`が，それぞれ`range.rs`・`day.rs`・`passes.rs`・`ledger.rs`・`rules.rs`・`types.rs`である．時間帯の計算は`time_range.rs`，日ごとの割り当ての文字列は両方の実装で`format.ts`が作る．
+
 ## 用語
 
 - 営業: 1日の営業時間のうち，続いている1つの時間帯．昼休みで分かれる日は，午前と午後がそれぞれ1つの営業である．

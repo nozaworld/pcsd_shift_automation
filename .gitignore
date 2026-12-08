@@ -17,3 +17,7 @@ dist/
 
 # ログファイル
 *.log
+
+# Rustのビルドの出力と，wasm-bindgenが生成するファイル（pnpm buildが作る）
+target/
+crates/plan/pkg/

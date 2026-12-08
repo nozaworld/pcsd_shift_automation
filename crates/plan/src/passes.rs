@@ -26,7 +26,13 @@ pub fn second_pass(
         changed = false;
         for (i, day) in ctx.days.iter().enumerate() {
             let mut ledger = ledger_except(plans, submitted, i);
-            let replanned = plan_day(day, ctx, &mut ledger, None, rescued.get(&i).copied());
+            let required = rescued.get(&i).copied();
+            let replanned = plan_day(day, ctx, &mut ledger, None, required);
+            if let Some(id) = required
+                && !replanned.staff.iter().any(|a| a.member_id == id)
+            {
+                continue;
+            }
             if total_cost_replacing(plans, submitted, i, &replanned) < total_cost(plans, submitted)
             {
                 plans[i] = replanned;

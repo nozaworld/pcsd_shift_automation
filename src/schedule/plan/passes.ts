@@ -28,6 +28,7 @@ export function secondPass(
   while (changed) {
     changed = false;
     days.forEach((day, i) => {
+      const required = rescued.get(i);
       const replanned = planDay(
         day,
         trainees,
@@ -35,8 +36,9 @@ export function secondPass(
         ledgerExcept(plans, submitted, i),
         marginMinutes,
         undefined,
-        rescued.get(i),
+        required,
       );
+      if (required !== undefined && !replanned.staff.some((a) => a.memberId === required)) return;
       const next = plans.map((plan, k) => (k === i ? replanned : plan));
       if (totalCost(next, submitted) < totalCost(plans, submitted)) {
         plans[i] = replanned;

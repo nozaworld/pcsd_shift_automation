@@ -1,12 +1,9 @@
-// 2週間のパス：1stパスで1日ずつ割り当て，2ndパスと3rdパスで偏りの値を小さくする．
-
 import { mergeRanges, parseTimeRanges, type TimeRange } from "../../lib/timeRange";
 import { planDay, wholeDayCandidates } from "./day";
 import { Ledger, ledgerExcept, totalCost } from "./ledger";
 import { MAX_PEOPLE_PER_RANGE } from "./rules";
 import type { Assignment, DayPlan, PlanDay } from "./types";
 
-// 1stパス: 日付の順に，それまでの日の勤務時間をもとに1日ずつ割り当てる．
 export function firstPass(
   days: readonly PlanDay[],
   trainees: Set<number>,
@@ -18,9 +15,6 @@ export function firstPass(
   return days.map((day) => planDay(day, trainees, firstYears, ledger, marginMinutes));
 }
 
-// 2ndパス: 日付の順に1日ずつ，ほかの日の勤務時間をもとにその日を割り当て直し，偏りが小さくなれば置き換える．
-// 1日も置き換わらなくなるまで繰り返す．置き換えるのは偏りが小さくなるときだけなので，繰り返しは必ず止まる．
-// rescued は4thパスが救った日（日の位置から救った人の id への対応）で，その日はその人を必ず入れて決め直す．
 export function secondPass(
   plans: DayPlan[],
   days: readonly PlanDay[],
@@ -52,7 +46,6 @@ export function secondPass(
   }
 }
 
-// 時間帯 range の中の勤務について，埋まる時間と人数（細切れOKの人を含む）を返す．
 function rangeSummary(
   assignments: readonly Assignment[],
   range: TimeRange,
@@ -65,12 +58,6 @@ function rangeSummary(
   };
 }
 
-// 1人を外して決め直した日 candidate を採ってよいかを返す．外さずに決め直した日 normal と比べる．
-// - 短縮日に全時間入れる人がいる日は，candidate でも全時間入れる人の誰かが全時間入っていなければ採らない．
-//   全時間入れる人どうしの入れ替えだけを認める．
-// - 営業ごとに，埋まる時間が減らず，人数が上限（normal が上限を超えていれば normal の人数）を超えなければ
-//   採ってよい．経験者も研修生も比べる．1日の割り当てと同じく，研修生の埋まる時間を偏りの値より優先する．
-//   偏りの値は誰の勤務を減らしても小さくなるので，研修生を比べないと研修生を外すだけの割り当てを採ってしまう．
 function keepsPriorities(
   day: PlanDay,
   candidate: DayPlan,
@@ -101,9 +88,6 @@ function keepsPriorities(
   );
 }
 
-// 1人を外して決め直す改善を1回試す．日付の順，同じ日の中では id（先に返信した人）の順に，
-// その日に入った1人を外してその日を決め直し，続けて2ndパスを回す．偏りが小さくなれば plans を置き換えて
-// true を返す．どの外し方でも小さくならなければ plans を変えずに false を返す．
 function improveByExclusion(
   plans: DayPlan[],
   days: readonly PlanDay[],
@@ -138,8 +122,6 @@ function improveByExclusion(
   return false;
 }
 
-// 3rdパス: 1人を外して決め直す改善（improveByExclusion）を，見つからなくなるまで繰り返す．
-// 採るのは偏りが小さくなるときだけなので，繰り返しは必ず止まる．
 export function thirdPass(
   plans: DayPlan[],
   days: readonly PlanDay[],
@@ -148,14 +130,9 @@ export function thirdPass(
   submitted: Map<number, number>,
   marginMinutes: number,
 ): void {
-  while (improveByExclusion(plans, days, trainees, firstYears, submitted, marginMinutes)) {
-    // improveByExclusion が plans を置き換える．
-  }
+  while (improveByExclusion(plans, days, trainees, firstYears, submitted, marginMinutes)) {}
 }
 
-// 4thパスで，日 i に id の人を必ず入れた割り当てを返す．入れられないか，入れると埋まる時間が減るか，
-// 人数が上限（入れない割り当てが上限を超えていればその人数）を超えるなら null を返す．
-// 短縮日に全時間入れる人の規則は使わない．
 function rescueDay(
   plans: readonly DayPlan[],
   days: readonly PlanDay[],
@@ -181,10 +158,6 @@ function rescueDay(
   return keeps ? candidate : null;
 }
 
-// 4thパス: 出した時間があるのに勤務が0分の経験者を救う．救うときに破ってよいのは，短縮日に全時間入れる人の
-// 規則だけである．救える日（rescueDay が null でない日）が少ない人から，同じなら先に返信した人から順に，
-// 救える日のうち2週間の偏りの値が最も小さくなる日に入れる．救った日は2人になるので，同じ日には1人しか救わない．
-// 救った日はその人を必ず入れる日として固定し，続けて2ndパスを回してほかの日を整える．
 export function fourthPass(
   plans: DayPlan[],
   days: readonly PlanDay[],

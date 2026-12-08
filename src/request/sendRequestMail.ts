@@ -1,5 +1,3 @@
-// シフト提出依頼メール：募集の期間（lib/period.ts）の営業時間を送り，シフトの提出を依頼する．
-
 import { submissionDeadline } from "../lib/date";
 import { errorMessage } from "../lib/error";
 import { isSendWeek, periodDates, periodStartFor } from "../lib/period";
@@ -12,7 +10,6 @@ import { buildShiftRequestMail, hasWorkDay } from "./requestMailText";
 import { fetchShopSchedule, NO_SCHEDULE_INFO, scheduleKey } from "./shopSchedule";
 
 export function sendShiftRequestEmail(): void {
-  // 設定値が足りなければ，ここで例外を投げてメールを送らずに止まる．
   const { recipientEmail, autoSend } = readSettings();
   const settings = readScheduleSettings();
 
@@ -47,8 +44,6 @@ export function sendShiftRequestEmail(): void {
   const lastDate = dates[dates.length - 1];
   const irregularDays = firstDate && lastDate ? fetchIrregularLectureDays(firstDate, lastDate) : [];
 
-  // 受付の終わりと同じ計算で期限を求める．送る直前の時刻から求めるので，送った時刻から求める
-  // 受付の終わりと一致する（送る間に期限の時刻をまたぐ場合を除く）．
   const { subject, body } = buildShiftRequestMail(
     shiftDays,
     irregularDays,
@@ -61,14 +56,12 @@ export function sendShiftRequestEmail(): void {
 
     recordSentMail({
       subject,
-      // 送信者には，スクリプトを実行しているアカウント（トリガーを設定した人，実行者）を記録する．
       sender: Session.getEffectiveUser().getEmail(),
       recipient: recipientEmail,
       sentAt,
       threadId,
     });
 
-    // 返信を集計する処理は，送信日時の日付からこのシートの名前を求めるので，同じ日付を使う．
     createDateSheet(
       dateSheetName(sentAt),
       shiftDays.map(({ date, shiftInfo }) => ({ date, hours: shiftInfo })),

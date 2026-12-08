@@ -1,6 +1,3 @@
-// 未提出の人への催促：employeeID シートの「催促する」にチェックがあり，日付名のシートに列がない人へ，
-// 募集のスレッドの1通目への返信として，Bcc で催促のメールを送る．
-
 import { submissionDeadline } from "../lib/date";
 import { replyToFirstMessage } from "../mail/thread";
 import { dateSheetName, readDateSheet } from "../sheets/dateSheet";
@@ -10,9 +7,6 @@ import { getSheet } from "../sheets/sheet";
 import { findLatestSentMail } from "../sheets/timeLine";
 import { buildReminderMail } from "./requestMailText";
 
-// 毎時の処理が，「催促の曜日」の「催促の時」の時台に呼ぶ．
-// 最新の募集の受付の間（依頼を送った後から提出期限まで）でなければ送らない．
-// 「催促する」の列がないとき，チェックがある人がいないとき，未提出の人がいないときは，ログに残して送らない．
 export function sendReminderMail(): void {
   const now = new Date();
   const latest = findLatestSentMail();
@@ -32,7 +26,6 @@ export function sendReminderMail(): void {
     return;
   }
 
-  // 日付名のシートに列がある人（2行目にアドレスがある人）は，提出したものとする．
   const { members, days } = readDateSheet(getSheet(dateSheetName(latest.sentAt)));
   const submitted = new Set(members.map(({ address }) => address));
   const targets = addresses.filter((address) => !submitted.has(address));
@@ -41,8 +34,6 @@ export function sendReminderMail(): void {
     return;
   }
 
-  // 1通目への返信の To は，送ったアカウント自身になる．
-  // 相手どうしにアドレスが見えないよう，相手は Bcc に入れる．
   replyToFirstMessage(latest, buildReminderMail(days, deadline), { bcc: targets.join(",") });
   console.log(`未提出の ${targets.length} 人に催促を送りました。`);
 }

@@ -1,21 +1,15 @@
-// test/fixtures/ の返信のデータを読み，GAS と同じ関数で日付名のシートの値とシフトを作る．
-// データの書き方は test/README.md に書いてある．
-
 import { monthDayKeyOf } from "../src/lib/date";
 import { parseTimeRanges, type TimeRange } from "../src/lib/timeRange";
 import { parseShiftReply } from "../src/reply/replyText";
 import { type Member, type PlanDay, planShifts } from "../src/schedule/plan";
 import { parseShiftCell } from "./shiftRules";
 
-// 日付名のシートの1人分の列．
 export type Column = {
   member: Member;
   grade: string;
-  // 日付のキー（例: 「12/7」）から，シートに書かれる提出の値への対応．
   values: Map<string, string>;
 };
 
-// 日付名のシートの1日分の行とシフト．
 export type Row = {
   label: string;
   key: string;
@@ -25,10 +19,8 @@ export type Row = {
 
 export type Result = { columns: Column[]; rows: Row[] };
 
-// 「[返信 A 3年 経験者]」の形の見出し．
 const REPLY_HEADING_REGEX = /^\[返信 (\S+) (\S+) (経験者|研修生)\]$/;
 
-// データの本文を，見出しの行（「[」で始まる行）ごとの節に分ける．「#」で始まる行は説明なので除く．
 function sections(text: string): { heading: string; body: string }[] {
   const result: { heading: string; body: string[] }[] = [];
   for (const line of text.split(/\r?\n/)) {
@@ -42,9 +34,6 @@ function sections(text: string): { heading: string; body: string }[] {
   return result.map(({ heading, body }) => ({ heading, body: body.join("\n") }));
 }
 
-// データを読み，返信の集計とシフトの作成と同じ手順で，日付名のシートの値とシフトを作る．
-// - 返信は書かれた順に届いたものとし，同じ人の後の返信は，その人の列を全部書き直す（writeMemberShifts と同じ）．
-// - 提出は，シートの値を parseTimeRanges で読み，読めない値の日は出勤できない日とする（closeShiftRequest と同じ）．
 export function runFixture(text: string): Result {
   const parts = sections(text);
   const hoursPart = parts.find((p) => p.heading === "[営業時間]");
@@ -60,7 +49,6 @@ export function runFixture(text: string): Result {
       return { label, key, hours };
     });
 
-  // 返信の集計と同じく，「午前」などの書き方はその日の営業時間を使って時間にする．
   const hoursByKey = new Map(days.map(({ key, hours }) => [key, hours]));
   const columns = new Map<string, Column>();
   for (const part of parts) {
@@ -72,7 +60,6 @@ export function runFixture(text: string): Result {
     const previous = columns.get(name);
     columns.set(name, {
       member: {
-        // 日付名のシートでは，メンバーの列は C 列（3列目）から返信が届いた順に並ぶ．
         id: previous?.member.id ?? columns.size + 3,
         name,
         isTrainee: kind === "研修生",
@@ -102,14 +89,12 @@ export function runFixture(text: string): Result {
   };
 }
 
-// 全角の文字を2文字分の幅として，文字列の表示の幅を返す．
 function displayWidth(text: string): number {
   let width = 0;
   for (const char of text) width += /[ -~]/.test(char) ? 1 : 2;
   return width;
 }
 
-// a と b の重なる部分の長さ（分）を返す．
 function overlapMinutes(a: TimeRange[], b: TimeRange[]): number {
   let minutes = 0;
   for (const x of a) {
@@ -118,8 +103,6 @@ function overlapMinutes(a: TimeRange[], b: TimeRange[]): number {
   return minutes;
 }
 
-// メンバーごとの2週間の出した時間（提出のうち営業時間に重なる部分の合計）と勤務時間（分）を返す．
-// 出した時間は，割り当てが偏りを測るときの値と同じ求め方にする．勤務時間は，シフトの列の値から数える．
 function memberMinutes(result: Result): Map<string, { submitted: number; worked: number }> {
   const minutes = new Map(result.columns.map((c) => [c.member.name, { submitted: 0, worked: 0 }]));
   for (const row of result.rows) {
@@ -139,8 +122,6 @@ function memberMinutes(result: Result): Map<string, { submitted: number; worked:
   return minutes;
 }
 
-// 見出しの行と，区切り線で分けた行のまとまりを，列の幅を揃えた表の文字列にする．
-// 右端の列は幅を揃えず，値の後ろに空白を足さない．
 export function renderTable(header: string[], groups: string[][][]): string {
   const rows = [header, ...groups.flat()];
   const widths = header.map((_, i) => Math.max(...rows.map((r) => displayWidth(r[i] ?? ""))));
@@ -154,12 +135,6 @@ export function renderTable(header: string[], groups: string[][][]): string {
   return [line(header), ...groups.flatMap((group) => [separator, ...group.map(line)])].join("\n");
 }
 
-// 結果を，ターミナル向けの2つの表の文字列にする．
-// - 提出の表: 日付名のシートと同じ並び（日付・営業時間・メンバーごとの提出）で，1行目はメンバーの名前と
-//   学年・研修生かどうかを書く見出しである．表の下には，メンバーごとの出した時間・勤務時間・
-//   採用率（勤務時間 ÷ 出した時間）の3行を足す．
-// - シフトの表: 日付とシフトの列だけを並べる．メンバーが多いと提出の表の幅がターミナルの幅を超え，
-//   シフトを提出の表の右端に置くと折り返されて読みにくいので，シフトは別の表にする．
 export function formatTable(result: Result): string {
   const header = [
     "日付",

@@ -17,7 +17,7 @@ flowchart LR
 
 ## 準備
 
-Node.js 22.23.5以上とpnpmが必要である．22.23.5は，2026-11-11のセキュリティリリースで16件の脆弱性を修正した22系の版である（Node.jsのブログの[Wednesday, November 11, 2026 Security Releases](https://nodejs.org/en/blog/vulnerability/november-2026-security-releases)）．`pnpm-workspace.yaml`の`engineStrict`により，22.23.5より古いNode.jsでは`pnpm install`が失敗する．
+Node.js 22.23.5以上とpnpm，Rust（rustup）とwasm-bindgen CLIが必要である．Rustのバージョンとtargetは`rust-toolchain.toml`で固定してあり，rustupが自動で入れる．wasm-bindgen CLIは，`Cargo.lock`のwasm-bindgenと同じバージョンを`cargo install wasm-bindgen-cli --version <バージョン> --locked`で入れる．22.23.5は，2026-11-11のセキュリティリリースで16件の脆弱性を修正した22系の版である（Node.jsのブログの[Wednesday, November 11, 2026 Security Releases](https://nodejs.org/en/blog/vulnerability/november-2026-security-releases)）．`pnpm-workspace.yaml`の`engineStrict`により，22.23.5より古いNode.jsでは`pnpm install`が失敗する．
 
 clone後に次を一度だけ実行する．`pnpm install`は，依存を入れたあとにprepareスクリプトでlefthookのフック（pre-commit・commit-msg・pre-push）を`.git/hooks`に入れる．
 
@@ -50,8 +50,10 @@ GASのトリガーは，1時間おきに`runHourly`を呼ぶ1つだけである�
 
 | コマンド | 内容 |
 |---|---|
-| `pnpm build` | `src/`をビルドし，GASのプロジェクトに置くファイルを`dist/`に出力する |
+| `pnpm build` | `crates/plan/`をwasmにしてから`src/`をビルドし，GASのプロジェクトに置くファイルを`dist/`に出力する |
+| `pnpm build:wasm` | `crates/plan/`をwasmにし，wasm-bindgenのJavaScriptとbase64のwasmを`crates/plan/pkg/`に出力する．`typecheck`・`test`・`bench`も先に実行する |
 | `pnpm typecheck` | `tsc --noEmit`で型を検査する |
+| `pnpm bench` | シフトの割り当てのTypeScriptの実装とwasmの実装の時間を比べ，結果が一致するかを表示する |
 | `pnpm test` | 実際の返信からシフトを作って表を表示し，割り当ての規則を守っているかを確かめる |
 | `pnpm test:live` | 生協と学年暦の今のページを通信で読み，期間の営業時間と注記を表示する．手元で動かす |
 | `pnpm lint` | Biomeで整形・Lint・importの並びを検査する |
@@ -61,6 +63,8 @@ GASのトリガーは，1時間おきに`runHourly`を呼ぶ1つだけである�
 ## ビルドの仕組み
 
 Rollupとesbuildが`src/`をGASのV8ランタイムが解釈できる1つのJavaScriptファイルにまとめ，`appsscript.json`と使い方のHTMLとともに`dist/`に出力する．claspは`dist/`だけをアップロードする．型検査はTypeScript 7の`tsc`が別に行う．
+
+シフトの割り当て（`src/schedule/plan/`）は，Rustで書いた`crates/plan/`をwasmにして使う．`pnpm build:wasm`がwasmをbase64の文字列にし，Rollupがその文字列を`dist/main.js`に入れる．GASでは，締めの実行の中でwasmを同期で読み込む．GASのV8には`TextEncoder`・`TextDecoder`がないので，`src/schedule/plan/textCodec.ts`がUTF-8だけを扱う代わりを入れる．
 
 ## 注意点
 

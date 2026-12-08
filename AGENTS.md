@@ -9,6 +9,7 @@ PCSDのシフトの募集から，シフトの作成と送信までを自動で�
 - コードはTypeScriptで書き，パッケージ管理はpnpm，整形とLintはBiome，型検査は`tsc`（TypeScript 7）で行う．
 - GASへの反映はclasp（3.x）で行う．clasp 3.xはTypeScriptを変換しないため，Rollupとesbuildで`dist/`に1つのJavaScriptファイルを出力し，`dist/`だけをpushする．
 - Node.jsは22.23.5以上（`package.json`の`engines`）．
+- シフトの割り当て（`src/schedule/plan/`）はRustでも書き，wasm-bindgenでwasmにして`dist/main.js`に埋め込む．Rustのバージョンは`rust-toolchain.toml`で固定する．
 
 ## リポジトリ構成
 
@@ -18,11 +19,14 @@ PCSDのシフトの募集から，シフトの作成と送信までを自動で�
 scripts/          規約の検査，GitHubの設定のシェルスクリプト
 src/              GASのコード（入口はsrc/main.ts，フォルダの役割はsrc/README.md）
 test/             Vitestのテストと，名字を置き換えた実際の返信のデータ（test/README.md）
+crates/plan/      シフトの割り当てのRustのcrate（wasmにしてGASで使う）
+bench/            TypeScriptとwasmの割り当ての時間の比較（pnpm bench）
 docs/design/      テーマごとの設計の理由（docs/design/README.md）
 docs/guide/       リポジトリを引き継ぐ人に向けた技術の解説
 LICENSE           MIT License
 appsscript.json   GASのマニフェスト（ビルド時にdist/へ複製する）
 rollup.config.mjs src/からdist/を作るビルドの設定
+Cargo.toml        Rustのworkspace（rust-toolchain.tomlでバージョンを固定する）
 lefthook.yml      commit・push前に動かす検査
 .editorconfig     エディタの基本の設定（整形の規則の正本はbiome.json）
 ```

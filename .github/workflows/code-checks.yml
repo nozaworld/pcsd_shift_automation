@@ -47,6 +47,18 @@ jobs:
           echo "${expected}  ${name}.tar.gz" | sha256sum -c -
           tar -xzf "${name}.tar.gz"
           echo "$RUNNER_TEMP/${name}" >> "$GITHUB_PATH"
+      - name: binaryen（wasm-opt）を入れる
+        env:
+          BINARYEN_VERSION: version_134.a
+        run: |
+          name="binaryen-${BINARYEN_VERSION}-x86_64-linux"
+          base="https://github.com/WebAssembly/binaryen/releases/download/${BINARYEN_VERSION}"
+          cd "$RUNNER_TEMP"
+          curl -sSfLO "${base}/${name}.tar.gz"
+          expected=$(curl -sSfL "${base}/${name}.tar.gz.sha256" | cut -d' ' -f1)
+          echo "${expected}  ${name}.tar.gz" | sha256sum -c -
+          tar -xzf "${name}.tar.gz"
+          echo "$RUNNER_TEMP/binaryen-${BINARYEN_VERSION}/bin" >> "$GITHUB_PATH"
       - name: Rustの整形
         run: cargo fmt --check
       - name: Rustの静的解析（clippy）

@@ -64,9 +64,9 @@ GASエディタで直接書くと，Gitで変更を管理できない．claspを
 
 ## Rustとwasm-bindgen
 
-確認日: 2026-12-08．Rust 1.100.0（`rust-toolchain.toml`），wasm-bindgen 0.2.130，serde-wasm-bindgen 0.6.5を使う．
+確認日: 2026-12-08．Rust 1.100.0（`rust-toolchain.toml`），wasm-bindgen 0.2.130，serde-wasm-bindgen 0.6.5，binaryen 134（CIはversion_134.a）を使う．
 
-シフトの割り当ては`crates/plan/`のRustで書き，`wasm32-unknown-unknown`のtargetでwasmにする．wasm-bindgenは，RustとJavaScriptの間で値を受け渡すコードを生成する．`#[wasm_bindgen]`を付けたRustの関数が，生成されたJavaScriptの関数として呼べるようになる．wasm-bindgen CLIのバージョンは，`Cargo.lock`のwasm-bindgen crateと一致している必要がある．
+シフトの割り当ては`crates/plan/`のRustで書き，`wasm32-unknown-unknown`のtargetでwasmにする．wasm-bindgenは，RustとJavaScriptの間で値を受け渡すコードを生成する．`#[wasm_bindgen]`を付けたRustの関数が，生成されたJavaScriptの関数として呼べるようになる．wasm-bindgen CLIのバージョンは，`Cargo.lock`のwasm-bindgen crateと一致している必要がある．binaryenのwasm-optは，wasmのコードを最適化し直して小さくする道具で，`-Oz`は大きさを最も優先する設定である．
 
 ## 資料
 

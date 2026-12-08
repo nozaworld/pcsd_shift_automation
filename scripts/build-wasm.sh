@@ -5,8 +5,9 @@ cd "$(dirname "$0")/.."
 
 out_dir=crates/plan/pkg
 cargo build -p plan --release --target wasm32-unknown-unknown
-wasm-bindgen --target web --out-dir "$out_dir" --out-name plan \
-  target/wasm32-unknown-unknown/release/plan.wasm
+wasm-bindgen --target web --remove-name-section --remove-producers-section \
+  --out-dir "$out_dir" --out-name plan target/wasm32-unknown-unknown/release/plan.wasm
+wasm-opt -Oz "$out_dir/plan_bg.wasm" -o "$out_dir/plan_bg.wasm"
 
 node -e '
 const { readFileSync, writeFileSync } = require("node:fs");

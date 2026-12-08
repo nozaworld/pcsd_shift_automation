@@ -20,9 +20,9 @@
 
 ## シフトの割り当てをRustのwasmにし，main.jsにbase64で埋め込む
 
-- 決定: シフトの割り当ては`crates/plan/`のRustで書き，`pnpm build`が`cargo build`・wasm-bindgen CLI（`--target web`）・Rollupの順に実行する．wasmはbase64の文字列にして`dist/main.js`に入れ，GASでは`initSync`で同期で読み込む．JavaScriptとの受け渡しはserde-wasm-bindgenで行う．Rustのバージョンは`rust-toolchain.toml`で固定し，wasm-bindgen CLIは`Cargo.lock`と同じバージョンを使う．生成物はcommitせず，ビルドのたびに作る．
-- 理由: GASの実行時間の上限（1回6分）の中で，人数の多い組織でもシフトを作れるようにする．割り当ての探索は計算だけでできていて，GASのサービスを呼ばないので，wasmにすると速くなる．GASに置けるファイルは`.js`・`.html`・`.json`だけなので，wasmは文字列にして埋め込む．毎時の処理は同期で書いてあるので，非同期の読み込みは使わない．wasm-packは開発元のrustwasmのorganizationがアーカイブされたので使わない．
-- トレードオフ: 開発とCIにRustとwasm-bindgen CLIが要る．`dist/main.js`がwasmの分（base64で約440KB）大きくなる．GASのV8には`TextEncoder`・`TextDecoder`がないので，UTF-8だけを扱う代わりを`textCodec.ts`で入れる．
+- 決定: シフトの割り当ては`crates/plan/`のRustで書き，`pnpm build`が`cargo build`・wasm-bindgen CLI（`--target web`）・Rollupの順に実行する．wasmはbase64の文字列にして`dist/main.js`に入れ，GASでは`initSync`で同期で読み込む．JavaScriptとの受け渡しはserde-wasm-bindgenで行う．Rustのバージョンは`rust-toolchain.toml`で固定し，wasm-bindgen CLIは`Cargo.lock`と同じバージョンを使う．生成物はcommitせず，ビルドのたびに作る．wasm-bindgenでデバッグ用の名前のセクションを落とし，wasm-optの`-Oz`で縮める．GASでは，base64をGASの組み込みの`Utilities.base64Decode`で復号する．
+- 理由: GASの実行時間の上限（1回6分）の中で，人数の多い組織でもシフトを作れるようにする．割り当ての探索は計算だけでできていて，GASのサービスを呼ばないので，wasmにすると速くなる．GASに置けるファイルは`.js`・`.html`・`.json`だけなので，wasmは文字列にして埋め込む．毎時の処理は同期で書いてあるので，非同期の読み込みは使わない．GASは実行のたびにwasmを読み込み直し，10人・2週間のシートでは読み込みの時間が割り当ての計算の時間の数倍になる．読み込みの時間は主に復号とコンパイルの量で決まるので，wasmを小さくし，復号を組み込みの関数で行う．wasm-packは開発元のrustwasmのorganizationがアーカイブされたので使わない．
+- トレードオフ: 開発とCIにRust・wasm-bindgen CLI・binaryenが要る．`dist/main.js`がwasmの分（base64で約440KB）大きくなる．GASのV8には`TextEncoder`・`TextDecoder`がないので，UTF-8だけを扱う代わりを`textCodec.ts`で入れる．
 
 ## 経緯
 

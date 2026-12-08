@@ -3,7 +3,7 @@ import { syntheticInput } from "../bench/synthetic";
 import { planDayPlansTs, planShifts, planShiftsWasm } from "../src/schedule/plan";
 import { Utf8Decoder, Utf8Encoder } from "../src/schedule/plan/textCodec";
 import type { Assignment, DayPlan } from "../src/schedule/plan/types";
-import { decodeBase64, planDayPlans } from "../src/schedule/plan/wasm";
+import { decodeBase64, decodeOutput, encodeInput, planDayPlans } from "../src/schedule/plan/wasm";
 import { parseFixture, runFixture } from "./fixture";
 import { fixtures } from "./fixtureList";
 import { findRuleViolations } from "./shiftRules";
@@ -69,4 +69,34 @@ describe.each([15, 30, 60])("人工のデータ（%i人）", (count) => {
     const { members, days } = syntheticInput(count);
     expect(planShiftsWasm(members, days)).toEqual(planShifts(members, days));
   }, 60000);
+});
+
+describe("wasmとの受け渡しの並び", () => {
+  test("入力を表の順に詰める", () => {
+    const members = [
+      { id: 2, name: "a", isTrainee: true, isFirstYear: false },
+      { id: 3, name: "b", isTrainee: false, isFirstYear: true },
+    ];
+    const days = [
+      { hours: "10:00-12:00", availability: new Map([[2, [{ start: 600, end: 660 }]]]) },
+      { hours: "", availability: new Map() },
+    ];
+    expect([...encodeInput(members, days, 30)]).toEqual([
+      30, 1, 2, 1, 3, 2, 1, 1, 600, 720, 1, 2, 1, 600, 660, 0, 0,
+    ]);
+  });
+
+  test("出力を日ごとの担当と研修に読む", () => {
+    expect(decodeOutput(Int32Array.from([1, 3, 600, 900, 1, 0, 0, 0]), 2)).toEqual([
+      { staff: [{ memberId: 3, start: 600, end: 900, filler: true }], training: [] },
+      { staff: [], training: [] },
+    ]);
+  });
+
+  test.each([
+    ["途中で切れた出力", [1, 3, 600]],
+    ["余りのある出力", [0, 0, 7]],
+  ])("%sはエラーにする", (_, data) => {
+    expect(() => decodeOutput(Int32Array.from(data), 1)).toThrow();
+  });
 });

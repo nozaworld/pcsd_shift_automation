@@ -28,6 +28,27 @@ flowchart TD
 
 割り当ては，同じ規則をRustで書いた[`crates/plan/`](../../../crates/plan/)にもある．締めは`wasm.ts`の`planShiftsWasm`でwasmの実装を呼ぶ．TypeScriptの実装（`planShifts`）は，移行が終わるまで，結果を比べるために残す．ファイルの対応は，`range.ts`・`day.ts`・`passes.ts`・`ledger.ts`・`rules.ts`・`types.ts`が，それぞれ`range.rs`・`day.rs`・`passes.rs`・`ledger.rs`・`rules.rs`・`types.rs`である．時間帯の計算は`time_range.rs`，日ごとの割り当ての文字列は両方の実装で`format.ts`が作る．
 
+TypeScriptとwasmの間は，整数の並び（`Int32Array`）で受け渡す．`wasm.ts`の`encodeInput`が入力を詰め，Rustの`codec.rs`が読む．出力はその逆の向きで，`codec.rs`が詰め，`wasm.ts`の`decodeOutput`が読む．時刻はどれも0:00からの分である．入力が途中で切れているときや余っているときは，wasmは`undefined`を返し，`wasm.ts`がエラーを投げる．
+
+入力の並び（先頭から順に）:
+
+| 順 | 値 |
+|---|---|
+| 1 | 営業時間の余白（分） |
+| 2 | 研修生の人数，続けて研修生のid |
+| 3 | 1年生の人数，続けて1年生のid |
+| 4 | 日数，続けて日ごとの値（下の表） |
+
+日ごとの値:
+
+| 順 | 値 |
+|---|---|
+| 1 | 営業時間があれば1，なければ0 |
+| 2 | 1のときだけ，営業時間の時間帯の数，続けて時間帯ごとに開始と終了 |
+| 3 | 時間を出した人の人数，続けて人ごとに，id，時間帯の数，時間帯ごとの開始と終了 |
+
+出力の並び: 日ごとに，担当（`staff`）の件数，続けて1件ごとにid・開始・終了・`filler`（真なら1）を並べ，その後に研修（`training`）を同じ形で並べる．
+
 ## 用語
 
 - 営業: 1日の営業時間のうち，続いている1つの時間帯．昼休みで分かれる日は，午前と午後がそれぞれ1つの営業である．

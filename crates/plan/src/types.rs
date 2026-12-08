@@ -1,11 +1,8 @@
 use rustc_hash::FxHashSet as HashSet;
 
-use serde::{Deserialize, Serialize};
-
 use crate::time_range::TimeRange;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
-#[serde(rename_all = "camelCase")]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Assignment {
     pub member_id: i32,
     pub start: i32,
@@ -13,19 +10,19 @@ pub struct Assignment {
     pub filler: bool,
 }
 
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct DayPlan {
     pub staff: Vec<Assignment>,
     pub training: Vec<Assignment>,
 }
 
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug)]
 pub struct Availability {
     pub id: i32,
     pub ranges: Vec<TimeRange>,
 }
 
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug)]
 pub struct PlanDay {
     pub ranges: Option<Vec<TimeRange>>,
     pub availability: Vec<Availability>,

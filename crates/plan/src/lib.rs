@@ -1,3 +1,4 @@
+mod codec;
 mod day;
 mod ledger;
 mod passes;
@@ -6,14 +7,11 @@ mod rules;
 mod time_range;
 mod types;
 
-use serde::Deserialize;
 use wasm_bindgen::prelude::*;
 
 pub use time_range::TimeRange;
 pub use types::{Assignment, Availability, DayPlan, PlanDay};
 
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase")]
 pub struct PlanInput {
     pub days: Vec<PlanDay>,
     pub trainees: Vec<i32>,
@@ -38,7 +36,6 @@ pub fn plan(input: &PlanInput) -> Vec<DayPlan> {
 }
 
 #[wasm_bindgen(js_name = planDays)]
-pub fn plan_days(input: JsValue) -> Result<JsValue, JsError> {
-    let input: PlanInput = serde_wasm_bindgen::from_value(input)?;
-    Ok(serde_wasm_bindgen::to_value(&plan(&input))?)
+pub fn plan_days(input: &[i32]) -> Option<Vec<i32>> {
+    Some(codec::encode(&plan(&codec::decode(input)?)))
 }

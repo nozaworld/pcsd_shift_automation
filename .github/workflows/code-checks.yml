@@ -1,4 +1,4 @@
-# TypeScriptコードの検査（ロックファイルの整合・Biome・型検査・ビルド・テスト）．
+# TypeScriptとRustのコードの検査（ロックファイルの整合・Biome・Rustの整形と静的解析・型検査・ビルド・テスト）．
 # mainのruleset（scripts/setup-github-repo.sh）がこのjob（code-checks）のpassをmergeの条件にしている．
 name: code-checks
 
@@ -34,6 +34,25 @@ jobs:
         run: pnpm install --frozen-lockfile
       - name: Biome（整形・Lint・importの並び）
         run: pnpm exec biome ci .
+      - name: Rustを入れる
+        run: rustup toolchain install
+      - name: wasm-bindgen CLIを入れる
+        run: |
+          version=$(grep -A1 '^name = "wasm-bindgen"$' Cargo.lock | sed -n 's/^version = "\(.*\)"$/\1/p')
+          name="wasm-bindgen-${version}-x86_64-unknown-linux-musl"
+          base="https://github.com/wasm-bindgen/wasm-bindgen/releases/download/${version}"
+          cd "$RUNNER_TEMP"
+          curl -sSfLO "${base}/${name}.tar.gz"
+          expected=$(curl -sSfL "${base}/${name}.tar.gz.sha256sum" | cut -d' ' -f1)
+          echo "${expected}  ${name}.tar.gz" | sha256sum -c -
+          tar -xzf "${name}.tar.gz"
+          echo "$RUNNER_TEMP/${name}" >> "$GITHUB_PATH"
+      - name: Rustの整形
+        run: cargo fmt --check
+      - name: Rustの静的解析（clippy）
+        run: cargo clippy --all-targets -- -D warnings
+      - name: Rustのテスト
+        run: cargo test
       - name: 型検査
         run: pnpm typecheck
       - name: ビルド

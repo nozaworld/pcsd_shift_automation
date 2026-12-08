@@ -18,6 +18,12 @@
 - 理由: 2026-11-11のNode.jsのセキュリティリリースは16件の脆弱性を修正し，22系の修正版は22.23.5である．pnpmの`engineStrict`の既定値は`false`で，`engines`に合わない版でも`pnpm install`が成功するので，`engineStrict`を有効にして修正前の版での開発を止める．
 - トレードオフ: Node.jsを22.23.5より古い版のまま使っている開発者は，版を上げるまで`pnpm install`が失敗する．
 
+## シフトの割り当てをRustのwasmにし，main.jsにbase64で埋め込む
+
+- 決定: シフトの割り当ては`crates/plan/`のRustで書き，`pnpm build`が`cargo build`・wasm-bindgen CLI（`--target web`）・Rollupの順に実行する．wasmはbase64の文字列にして`dist/main.js`に入れ，GASでは`initSync`で同期で読み込む．JavaScriptとの受け渡しはserde-wasm-bindgenで行う．Rustのバージョンは`rust-toolchain.toml`で固定し，wasm-bindgen CLIは`Cargo.lock`と同じバージョンを使う．生成物はcommitせず，ビルドのたびに作る．
+- 理由: GASの実行時間の上限（1回6分）の中で，人数の多い組織でもシフトを作れるようにする．割り当ての探索は計算だけでできていて，GASのサービスを呼ばないので，wasmにすると速くなる．GASに置けるファイルは`.js`・`.html`・`.json`だけなので，wasmは文字列にして埋め込む．毎時の処理は同期で書いてあるので，非同期の読み込みは使わない．wasm-packは開発元のrustwasmのorganizationがアーカイブされたので使わない．
+- トレードオフ: 開発とCIにRustとwasm-bindgen CLIが要る．`dist/main.js`がwasmの分（base64で約440KB）大きくなる．GASのV8には`TextEncoder`・`TextDecoder`がないので，UTF-8だけを扱う代わりを`textCodec.ts`で入れる．
+
 ## 経緯
 
 - 2026-11-29 ~~Node.jsの下限を22にする（`engines`は`>=22`）．~~ 22.23.5より古い版に，2026-11-11のセキュリティリリースで修正された脆弱性が残るため（#65）

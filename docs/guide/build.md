@@ -62,8 +62,15 @@ GASエディタで直接書くと，Gitで変更を管理できない．claspを
 
 `clasp push`で送る人と，トリガーを作った人は，別のアカウントでもよい．トリガーの処理は，`clasp push`した人ではなく，トリガーを作った人の権限で動く（[gas.md](gas.md)）．claspからGASを操作するには，そのアカウントの設定で「Google Apps Script API」をオンにしておく必要がある．
 
+## Rustとwasm-bindgen
+
+確認日: 2026-12-08．Rust 1.100.0（`rust-toolchain.toml`），wasm-bindgen 0.2.130，serde-wasm-bindgen 0.6.5を使う．
+
+シフトの割り当ては`crates/plan/`のRustで書き，`wasm32-unknown-unknown`のtargetでwasmにする．wasm-bindgenは，RustとJavaScriptの間で値を受け渡すコードを生成する．`#[wasm_bindgen]`を付けたRustの関数が，生成されたJavaScriptの関数として呼べるようになる．wasm-bindgen CLIのバージョンは，`Cargo.lock`のwasm-bindgen crateと一致している必要がある．
+
 ## 資料
 
 - [Rollupの公式の資料](https://rollupjs.org/introduction/)
 - [esbuildの公式の資料](https://esbuild.github.io/)
 - [claspのリポジトリ（README）](https://github.com/google/clasp)
+- [wasm-bindgenの資料](https://wasm-bindgen.github.io/wasm-bindgen/)

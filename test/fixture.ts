@@ -34,7 +34,13 @@ function sections(text: string): { heading: string; body: string }[] {
   return result.map(({ heading, body }) => ({ heading, body: body.join("\n") }));
 }
 
-export function runFixture(text: string): Result {
+export type Planner = (members: readonly Member[], days: readonly PlanDay[]) => string[];
+
+export function parseFixture(text: string): {
+  days: { label: string; key: string; hours: string }[];
+  columns: Column[];
+  planDays: PlanDay[];
+} {
   const parts = sections(text);
   const hoursPart = parts.find((p) => p.heading === "[営業時間]");
   if (!hoursPart) throw new Error("[営業時間] の節がありません。");
@@ -79,12 +85,17 @@ export function runFixture(text: string): Result {
     }
     return { hours, availability };
   });
-  const shifts = planShifts(
-    columnList.map((c) => c.member),
+  return { days, columns: columnList, planDays };
+}
+
+export function runFixture(text: string, plan: Planner = planShifts): Result {
+  const { days, columns, planDays } = parseFixture(text);
+  const shifts = plan(
+    columns.map((c) => c.member),
     planDays,
   );
   return {
-    columns: columnList,
+    columns,
     rows: days.map((day, i) => ({ ...day, shift: shifts[i] ?? "" })),
   };
 }

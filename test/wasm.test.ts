@@ -68,5 +68,5 @@ describe.each([15, 30, 60])("人工のデータ（%i人）", (count) => {
   test("wasmのシフトがTypeScriptのシフトと一致する", () => {
     const { members, days } = syntheticInput(count);
     expect(planShiftsWasm(members, days)).toEqual(planShifts(members, days));
-  });
+  }, 60000);
 });

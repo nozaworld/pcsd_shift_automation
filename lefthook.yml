@@ -13,6 +13,13 @@ pre-commit:
     - name: typecheck
       glob: "*.ts"
       run: pnpm typecheck
+    - name: cargo fmt
+      glob: "*.rs"
+      run: cargo fmt
+      stage_fixed: true
+    - name: cargo clippy
+      glob: "*.rs"
+      run: cargo clippy --all-targets -- -D warnings
 
 # 件名が Conventional Commits 形式か．{1} は commit メッセージのファイルのパス
 commit-msg:

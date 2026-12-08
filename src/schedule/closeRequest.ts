@@ -13,7 +13,7 @@ import { readMembers } from "../sheets/members";
 import { readScheduleSettings, readShiftAutoSend } from "../sheets/settings";
 import { getSheet } from "../sheets/sheet";
 import { findLatestSentMail, type LatestSentMail } from "../sheets/timeLine";
-import { type Member, type PlanDay, planShiftsWasm } from "./plan";
+import { type Member, type PlanDay, planShifts } from "./plan";
 import { sendConfirmMail, sendShiftSchedule } from "./scheduleMail";
 
 function writeShiftPlan(sheet: GoogleAppsScript.Spreadsheet.Sheet, marginMinutes: number): void {
@@ -36,7 +36,7 @@ function writeShiftPlan(sheet: GoogleAppsScript.Spreadsheet.Sheet, marginMinutes
     return { hours: row.hours, availability };
   });
 
-  const column = writeShiftColumn(sheet, planShiftsWasm(members, days, marginMinutes));
+  const column = writeShiftColumn(sheet, planShifts(members, days, marginMinutes));
   console.log(`シート ${sheet.getName()} の ${column} 列目にシフトを書きました。`);
 }
 

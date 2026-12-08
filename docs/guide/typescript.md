@@ -33,7 +33,7 @@ function mergeRanges(ranges: readonly TimeRange[]): TimeRange[] { ... }
 
 `const`は変数への再代入だけを防ぎ，変数が指す配列の中身の変更は防がない．`readonly T[]`の配列は，`push`・`sort`・`a[0] = …`のような中身の変更を型検査で誤りにする．`as const`は式の全体を`readonly`にし，要素の型を`"日" | "月" | …`のような文字列の合併型に狭める．どちらも型検査だけの働きで，ビルドで取り除かれる．
 
-このリポジトリでは，定数の配列と表に`as const`を付け，関数の中で書き換えない配列の引数を`readonly T[]`にする．`readonly`を付けた引数を渡す先の関数も`readonly`の引数でないと型検査が誤りにするので，書き換える関数（`schedule/plan/passes.ts`の`plans`を受ける関数など）だけが`readonly`なしの配列を受ける．引数の`readonly`は機械では検査していない．`type`のプロパティには付けない．クラスのプロパティは，コンストラクタの外で再代入しなければ`readonly`を付け，Biomeの`useReadonlyClassProperties`が検査する．
+このリポジトリでは，定数の配列と表に`as const`を付け，関数の中で書き換えない配列の引数を`readonly T[]`にする．`readonly`を付けた引数を渡す先の関数も`readonly`の引数でないと型検査が誤りにするので，書き換える関数だけが`readonly`なしの配列を受ける．引数の`readonly`は機械では検査していない．`type`のプロパティには付けない．クラスのプロパティは，コンストラクタの外で再代入しなければ`readonly`を付け，Biomeの`useReadonlyClassProperties`が検査する．
 
 ### 値がないかもしれないときの書き方
 

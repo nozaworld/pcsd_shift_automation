@@ -45,7 +45,7 @@ pnpm clasp login
 - 定数の配列と表には`as const`を付け，関数の中で書き換えない配列の引数は`readonly T[]`にする．クラスのプロパティは，再代入しなければ`readonly`にする（Biomeの`useReadonlyClassProperties`が検査する）．`type`のプロパティには付けない．
 - シートの`getValue()`・`getValues()`の値は`any`型なので，`unknown`（`unknown[][]`）の変数で受け，`typeof`・`instanceof`で確かめるか`String()`で文字列にしてから使う．
 - GASから呼び出す関数（トリガー・メニュー・エディタからの実行）は`src/main.ts`でexportする．exportしない関数は，使われていなければビルドの出力から除かれる．
-- コード中のコメントは日本語で，過不足なく記載する．
+- コードにコメントを書かず，設計の理由をコメントで記さない．設計の理由は`docs/design/`に，仕様・実行の手順・注意点はREADME.mdに書く．設計の理由と仕様の正本はこの2か所なので，コメントに同じ内容を書くと正本が2か所になり，片方だけを直したときにずれが生じる．コメントはLintや型検査の対象外で，古い記述が検査で見つからずに残る（[docs/design/process.md](docs/design/process.md)）．Biomeや`tsc`への指示のコメント（`biome-ignore`など）は書いてよい．
 
 ## 現在地
 

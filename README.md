@@ -17,7 +17,7 @@ flowchart LR
 
 ## 準備
 
-Node.js 22.23.5以上とpnpm，Rust（rustup）とwasm-bindgen CLIが必要である．Rustのバージョンとtargetは`rust-toolchain.toml`で固定してあり，rustupが自動で入れる．wasm-bindgen CLIは，`Cargo.lock`のwasm-bindgenと同じバージョンを`cargo install wasm-bindgen-cli --version <バージョン> --locked`で入れる．22.23.5は，2026-11-11のセキュリティリリースで16件の脆弱性を修正した22系の版である（Node.jsのブログの[Wednesday, November 11, 2026 Security Releases](https://nodejs.org/en/blog/vulnerability/november-2026-security-releases)）．`pnpm-workspace.yaml`の`engineStrict`により，22.23.5より古いNode.jsでは`pnpm install`が失敗する．
+Node.js 22.23.5以上とpnpm，Rust（rustup），wasm-bindgen CLI，binaryen（wasm-opt）が必要である．Rustのバージョンとtargetは`rust-toolchain.toml`で固定してあり，rustupが自動で入れる．wasm-bindgen CLIは，`Cargo.lock`のwasm-bindgenと同じバージョンを`cargo install wasm-bindgen-cli --version <バージョン> --locked`で入れる．binaryenは，Macなら`brew install binaryen`で入れる．22.23.5は，2026-11-11のセキュリティリリースで16件の脆弱性を修正した22系の版である（Node.jsのブログの[Wednesday, November 11, 2026 Security Releases](https://nodejs.org/en/blog/vulnerability/november-2026-security-releases)）．`pnpm-workspace.yaml`の`engineStrict`により，22.23.5より古いNode.jsでは`pnpm install`が失敗する．
 
 clone後に次を一度だけ実行する．`pnpm install`は，依存を入れたあとにprepareスクリプトでlefthookのフック（pre-commit・commit-msg・pre-push）を`.git/hooks`に入れる．
 
@@ -64,7 +64,7 @@ GASのトリガーは，1時間おきに`runHourly`を呼ぶ1つだけである�
 
 Rollupとesbuildが`src/`をGASのV8ランタイムが解釈できる1つのJavaScriptファイルにまとめ，`appsscript.json`と使い方のHTMLとともに`dist/`に出力する．claspは`dist/`だけをアップロードする．型検査はTypeScript 7の`tsc`が別に行う．
 
-シフトの割り当て（`src/schedule/plan/`）は，Rustで書いた`crates/plan/`をwasmにして使う．`pnpm build:wasm`がwasmをbase64の文字列にし，Rollupがその文字列を`dist/main.js`に入れる．GASでは，締めの実行の中でwasmを同期で読み込む．GASのV8には`TextEncoder`・`TextDecoder`がないので，`src/schedule/plan/textCodec.ts`がUTF-8だけを扱う代わりを入れる．
+シフトの割り当て（`src/schedule/plan/`）は，Rustで書いた`crates/plan/`をwasmにして使う．`pnpm build:wasm`は，wasm-bindgenでデバッグ用の名前を落とし，wasm-optの`-Oz`で縮めてから，wasmをbase64の文字列にする．Rollupはその文字列を`dist/main.js`に入れる．GASでは，締めの実行の中でwasmを同期で読み込む．GASのV8には`TextEncoder`・`TextDecoder`がないので，`src/schedule/plan/textCodec.ts`がUTF-8だけを扱う代わりを入れる．
 
 ## 注意点
 

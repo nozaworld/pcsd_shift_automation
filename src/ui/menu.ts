@@ -1,8 +1,5 @@
-// スプレッドシートの「PCSD」メニューと，使い方のサイドバー．
-
 import { ORGANIZATION_SHORT_NAME } from "../lib/organization";
 
-// スプレッドシートを開いたときに GAS が呼ぶ（シンプルトリガー）．「PCSD」メニューを足す．
 export function onOpen(): void {
   SpreadsheetApp.getUi()
     .createMenu(ORGANIZATION_SHORT_NAME)
@@ -14,7 +11,6 @@ export function onOpen(): void {
     .addToUi();
 }
 
-// 使い方（usage.html）をサイドバーに表示する．
 export function showUsage(): void {
   const html = HtmlService.createHtmlOutputFromFile("usage").setTitle("使い方");
   SpreadsheetApp.getUi().showSidebar(html);

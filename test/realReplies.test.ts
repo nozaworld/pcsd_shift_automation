@@ -1,6 +1,3 @@
-// 実際の返信（名字を置き換えたもの）からシフトを作り，日付名のシートと同じ形の表をターミナルに表示して，
-// 割り当ての規則を守っているかを確かめる．
-
 import { describe, expect, test } from "vitest";
 import { formatTable, runFixture } from "./fixture";
 import january2024 from "./fixtures/2024-01.txt?raw";

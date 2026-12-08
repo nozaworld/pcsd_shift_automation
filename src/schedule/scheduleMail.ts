@@ -1,6 +1,3 @@
-// 作ったシフトの送信：日付名のシートの「シフト」の列を，募集のスレッドへの返信として送る．
-// 自動送信がオフのときは，送る前にシフト担当へ確認を求めるメールを送る．
-
 import { errorMessage } from "../lib/error";
 import { sendMail } from "../mail/send";
 import { replyToFirstMessage } from "../mail/thread";
@@ -12,9 +9,6 @@ import { findLatestSentMail, type LatestSentMail, recordShiftSentAt } from "../s
 import { buildConfirmMail, buildShiftScheduleMail, findStaffGaps } from "./scheduleMailText";
 import { registerShiftCalendar } from "./shiftCalendar";
 
-// latest の募集のシフトについて，employeeID シートの「シフト担当」にチェックがある全員へ，
-// 確認を求めるメールを1通で送る．チェックが0人か列がなければ，ログに警告を残すだけで送らない．
-// 募集のスレッドに送ると，返信の集計が本文の破線の部分を提出として読むので，新しいスレッドで送る．
 export function sendConfirmMail(latest: LatestSentMail): void {
   const addresses = readShiftManagerAddresses();
   if (addresses === null) {
@@ -30,22 +24,18 @@ export function sendConfirmMail(latest: LatestSentMail): void {
   if (days === null || !hasShiftPlan(sheet)) {
     throw new Error(`シート ${sheet.getName()} の「シフト」の列にシフトがありません。`);
   }
-  // URL の末尾に #gid= とシートの番号を付けると，開いたときに日付名のシートが表示される．
   const url = `${SpreadsheetApp.getActiveSpreadsheet().getUrl()}#gid=${sheet.getSheetId()}`;
   const { subject, body } = buildConfirmMail(days, url);
   sendMail(addresses.join(","), subject, body);
   console.log(`シフト担当（${addresses.length} 人）に確認のメールを送りました。`);
 }
 
-// latest の募集の日付名のシートから「シフト」の列を読み，募集のスレッドへの返信として送る．
-// 送った日時を timeLine シートに記録する．「シフト」の列がなければ例外を投げる．
 export function sendShiftSchedule(latest: LatestSentMail): void {
   const sheet = getSheet(dateSheetName(latest.sentAt));
   const days = readShiftColumn(sheet);
   if (days === null || !hasShiftPlan(sheet)) {
     throw new Error(`シート ${sheet.getName()} の「シフト」の列にシフトがありません。`);
   }
-  // 空きを求められない日があっても，空きは補助の情報なので，警告だけ残して送る．
   const { unreadable } = findStaffGaps(days);
   if (unreadable.length > 0) {
     console.warn(
@@ -53,16 +43,12 @@ export function sendShiftSchedule(latest: LatestSentMail): void {
     );
   }
   const { recipientEmail } = readSettings();
-  // 自分が送ったメールに replyAll したときの宛先は資料に書かれていないので，
-  // reply（To は送ったアカウント自身になる）に宛先のアドレスを Cc で足して送る．
   replyToFirstMessage(latest, buildShiftScheduleMail(days), { cc: recipientEmail });
   console.log("シフトを送信しました。");
   recordShiftSentAt(latest.row, new Date());
-  // 送った内容をカレンダーに登録する．登録に失敗しても送信は終わっているので，警告だけ残す．
   registerShiftCalendar(latest.sentAt);
 }
 
-// 「PCSD」メニューの「シフトを送る」から呼ぶ．最新の募集のシフトを，その時点の内容で送る．
 export function sendShiftScheduleFromMenu(): void {
   const ui = SpreadsheetApp.getUi();
   try {

@@ -1,7 +1,3 @@
-// 作ったシフトの Google カレンダーへの登録．
-// 日付名のシートの「シフト」の列を，setting シートの「カレンダーID」のカレンダーに，1人の1回の勤務を1件の予定にして書く．
-// 予定に招待客は入れず，リマインダーも消すので，予定を書いても誰にも通知は届かない．
-
 import { addDays, dateOnOrAfter } from "../lib/date";
 import { errorMessage } from "../lib/error";
 import { ORGANIZATION_SHORT_NAME } from "../lib/organization";
@@ -14,36 +10,26 @@ import { type ShiftEvent, sameEvents, shiftEvents } from "./calendarText";
 
 type Calendar = GoogleAppsScript.Calendar.Calendar;
 
-// GAS が作った予定に付けるタグ．このタグのある予定だけを消したり作り直したりする．
-// 今ある予定を見分ける値なので，組織の名前（lib/organization.ts）を変えても変えない．
 const EVENT_TAG_KEY = "pcsd";
 const EVENT_TAG_VALUE = "shift";
-// 「カレンダーを作る」で作るカレンダーの名前．
 const CALENDAR_NAME = `${ORGANIZATION_SHORT_NAME} シフト`;
-// 毎時の反映で読む募集の範囲（送信日から今日までの日数）．
-// 送信日からこの日数より前に送った募集は，期間の最後の日が過ぎているので読まない．
 const SYNC_WINDOW_DAYS = MAX_DAYS_FROM_SEND_TO_PERIOD_END;
 
-// date の日の0:00から minutes 分後の日時を返す．
 function atMinutes(date: Date, minutes: number): Date {
   const result = new Date(date);
   result.setHours(0, minutes, 0, 0);
   return result;
 }
 
-// date の0:00からの分を返す．予定の開始・終了の日時（GoogleAppsScript.Base.Date）も受け付ける．
 function minutesOf(date: Pick<Date, "getHours" | "getMinutes">): number {
   return date.getHours() * 60 + date.getMinutes();
 }
 
-// 今日の0:00を返す．
 function today(): Date {
   const now = new Date();
   return new Date(now.getFullYear(), now.getMonth(), now.getDate());
 }
 
-// setting シートの「カレンダーID」のカレンダーを返す．
-// ID が空か，ID のカレンダーが見つからなければ，ログに警告を残して null を返す．
 function openShiftCalendar(): Calendar | null {
   const id = readCalendarId();
   if (id === "") {
@@ -58,8 +44,6 @@ function openShiftCalendar(): Calendar | null {
   return calendar;
 }
 
-// date の日の，GAS が作った予定を wanted に揃える．予定が一致していれば何もせず false を返し，
-// 一致しなければその日の予定をすべて消して作り直し，true を返す．
 function syncDay(calendar: Calendar, date: Date, wanted: readonly ShiftEvent[]): boolean {
   const existing = calendar
     .getEvents(date, addDays(date, 1))
@@ -80,8 +64,6 @@ function syncDay(calendar: Calendar, date: Date, wanted: readonly ShiftEvent[]):
   return true;
 }
 
-// sentAt に送った募集の日付名のシートの「シフト」の列を，今日以降の日だけカレンダーに反映する．
-// シートか「シフト」の列がなければ何もしない．
 function syncSheet(calendar: Calendar, sentAt: Date, from: Date): void {
   const name = dateSheetName(sentAt);
   const sheet = findSheet(name);
@@ -98,7 +80,6 @@ function syncSheet(calendar: Calendar, sentAt: Date, from: Date): void {
       );
       continue;
     }
-    // 過ぎた日の予定は変えない．
     if (date < from) continue;
     let wanted = shiftEvents(day.hours, day.shift);
     if (wanted === null) {
@@ -113,8 +94,6 @@ function syncSheet(calendar: Calendar, sentAt: Date, from: Date): void {
   }
 }
 
-// シフトを送った直後に呼ぶ．sentAt に送った募集のシフトをカレンダーに登録する．
-// メールの送信と記録は終わっているので，登録に失敗しても警告を残すだけにする．登録し直しは毎時の反映が行う．
 export function registerShiftCalendar(sentAt: Date): void {
   try {
     const calendar = openShiftCalendar();
@@ -124,8 +103,6 @@ export function registerShiftCalendar(sentAt: Date): void {
   }
 }
 
-// 毎時のトリガーで動かす．シフトを送った募集のうち，期間が終わっていないものの「シフト」の列を，
-// 今日以降の日だけカレンダーに反映する．手で直した日の予定は作り直される．
 export function syncShiftCalendar(): void {
   const calendar = openShiftCalendar();
   if (!calendar) return;
@@ -143,8 +120,6 @@ export function syncShiftCalendar(): void {
   }
 }
 
-// 「PCSD」メニューの「カレンダーを作る」から呼ぶ．シフトを書くカレンダーを作り，ID を setting シートに書く．
-// 「カレンダーID」に値があれば作らない．作るカレンダーは共有しないので，作っても誰にも通知は届かない．
 export function createShiftCalendarFromMenu(): void {
   const ui = SpreadsheetApp.getUi();
   try {

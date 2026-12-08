@@ -1,8 +1,3 @@
-// シートに書く文字列の整形．
-
-// シートに書く日付・営業時間の表記を揃える．
-// 全角の記号・数字を半角に，英語の曜日を日本語に置き換え，空白を除く．
-// 1回の replace は最初の1か所だけを置き換えるので，結果が変わらなくなるまで繰り返す．
 export function normalizeCellText(text: string): string {
   let previous = text;
   let current = text;
@@ -36,7 +31,6 @@ export function normalizeCellText(text: string): string {
   }
 }
 
-// 全角の数字・ｘ・コロン・スラッシュ・括弧を半角にする．
 export function toHalfWidth(text: string): string {
   return text
     .replace(/[０-９ｘＸ]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0))

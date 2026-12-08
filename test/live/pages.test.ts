@@ -1,7 +1,3 @@
-// 生協の営業予定と多元数理の学年暦の今のページを通信で読み，指定した期間の平日の
-// シフトの時間と学年暦の注記をターミナルに表示して，ページの形が読み取りのコードと合っているかを確かめる．
-// CI では動かさない．pnpm test:live で手で動かす．期間は環境変数の FROM と TO（例: 2026-12-07）で指定する．
-
 import { beforeAll, describe, expect, test } from "vitest";
 import { addDays, fiscalYearOf, formatMonthDayWithWeekday, isWeekend } from "../../src/lib/date";
 import { fetchIrregularLectureDays } from "../../src/request/lectureCalendar";
@@ -11,22 +7,18 @@ import { fetchShopSchedule, scheduleKey } from "../../src/request/shopSchedule";
 import { renderTable } from "../fixture";
 import { installGasStub, type Page, prefetchPages } from "./gasStub";
 
-// src/request/shopSchedule.ts と src/request/lectureCalendar.ts が読むページの URL．
 const shopUrl = (month: string) => `https://www.nucoop.jp/shop/schedule_${month}.html`;
 const calendarUrl = (fiscalYear: number) =>
   `https://www.math.nagoya-u.ac.jp/ja/education/${fiscalYear}/calendar.html`;
-// 営業予定の表の目印と，南部購買（ＰＣサポート）の表の見出し．
 const SHOP_TABLE_MARK = 'class="shop_table"';
 const SHOP_TABLE_REGEX = /<div class="shop_table">\s*<h3[^>]*>南部購買（ＰＣサポート）<\/h3>/;
 
-// 「2026-12-07」の形の値を，その日の0時の Date にする．
 function parseDay(name: string, value: string): Date {
   const match = value.match(/^(\d{4})-(\d{2})-(\d{2})$/);
   if (!match) throw new Error(`${name} は「2026-12-07」の形で指定してください: ${value}`);
   return new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
 }
 
-// 期間．指定がなければ，今月の1日から来月の末日までにする．
 const today = new Date();
 const from = process.env["FROM"]
   ? parseDay("FROM", process.env["FROM"])
@@ -49,9 +41,7 @@ const textOf = (url: string, charset?: string) => {
   const page = pages.get(url);
   return page ? new TextDecoder(charset).decode(page.body) : "";
 };
-// 営業予定の表が1つもないページは，その月の営業予定がまだ公開されていないページである．
 const isShopPublished = (month: string) => textOf(shopUrl(month)).includes(SHOP_TABLE_MARK);
-// 学年暦は，まだ公開されていない年度のページの URL に 404 を返す．
 const isCalendarPublished = (fiscalYear: number) =>
   pages.get(calendarUrl(fiscalYear))?.status !== 404;
 
@@ -67,7 +57,6 @@ describe(`${formatMonthDayWithWeekday(from)}〜${formatMonthDayWithWeekday(to)} 
     const rows = weekdays.map((date) => {
       const label = formatMonthDayWithWeekday(date);
       const hours = isShopPublished(monthOf(date)) ? (schedule[scheduleKey(date)] ?? "") : "未公開";
-      // その日から始まる注記を載せる．注記の先頭の「12/7(月) 」は日付の列と重なるので除く．
       const note = notes
         .filter((n) => n.startsWith(label))
         .map((n) => n.replace(`${label} `, ""))
@@ -118,7 +107,6 @@ describe(`${formatMonthDayWithWeekday(from)}〜${formatMonthDayWithWeekday(to)} 
     if (!isCalendarPublished(fiscalYear)) return;
     const url = calendarUrl(fiscalYear);
     expect(pages.get(url)?.status, `${url} の応答の状態`).toBe(200);
-    // 学年暦のページは EUC-JP で書かれている．
     const days = parseLectureCalendar(textOf(url, "EUC-JP"), fiscalYear);
     expect(days.size, "学年暦の表から日付が見つからない").toBeGreaterThan(0);
   });

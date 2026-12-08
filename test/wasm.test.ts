@@ -28,6 +28,16 @@ describe.each(fixtures)("$name", ({ text }) => {
     expect(planShiftsWasm(members, planDays)).toEqual(planShifts(members, planDays));
   });
 
+  test("wasmのシフトが固定した結果と一致する", () => {
+    const { columns, planDays } = parseFixture(text);
+    expect(
+      planShiftsWasm(
+        columns.map((c) => c.member),
+        planDays,
+      ),
+    ).toMatchSnapshot();
+  });
+
   test("wasmのシフトが割り当ての規則を守っている", () => {
     expect(findRuleViolations(runFixture(text, planShiftsWasm))).toEqual([]);
   });
@@ -68,6 +78,11 @@ describe.each([15, 30, 60])("人工のデータ（%i人）", (count) => {
   test("wasmのシフトがTypeScriptのシフトと一致する", () => {
     const { members, days } = syntheticInput(count);
     expect(planShiftsWasm(members, days)).toEqual(planShifts(members, days));
+  }, 60000);
+
+  test("wasmのシフトが固定した結果と一致する", () => {
+    const { members, days } = syntheticInput(count);
+    expect(planShiftsWasm(members, days)).toMatchSnapshot();
   }, 60000);
 });
 

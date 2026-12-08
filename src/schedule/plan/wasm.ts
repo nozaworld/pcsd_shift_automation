@@ -27,9 +27,14 @@ export function decodeBase64(text: string): Uint8Array {
 
 let initialized = false;
 
+function wasmBytes(): Uint8Array {
+  if (typeof Utilities !== "undefined") return new Uint8Array(Utilities.base64Decode(wasmBase64));
+  return decodeBase64(wasmBase64);
+}
+
 function ensureInitialized(): void {
   if (initialized) return;
-  initSync({ module: decodeBase64(wasmBase64) });
+  initSync({ module: wasmBytes() });
   initialized = true;
 }
 

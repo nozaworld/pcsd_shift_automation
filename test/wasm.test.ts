@@ -1,6 +1,5 @@
 import { describe, expect, test } from "vitest";
 import { planShifts } from "../src/schedule/plan";
-import { Utf8Decoder, Utf8Encoder } from "../src/schedule/plan/textCodec";
 import { decodeBase64, decodeOutput, encodeInput } from "../src/schedule/plan/wasm";
 import { parseFixture, runFixture } from "./fixture";
 import { fixtures } from "./fixtureList";
@@ -23,24 +22,7 @@ describe.each(fixtures)("$name", ({ text }) => {
   });
 });
 
-describe("GASで使うポリフィル", () => {
-  const samples = ["", "abc", "9:45-15:15", "研修：山田", "🍙とé", "x".repeat(10000)];
-
-  const utf8Of = (text: string): number[] =>
-    [...encodeURIComponent(text).matchAll(/%([0-9A-F]{2})|./g)].map((m) =>
-      m[1] !== undefined ? Number.parseInt(m[1], 16) : m[0].charCodeAt(0),
-    );
-
-  test.each(samples)("UTF-8の符号化と復号が正しい: %#", (sample) => {
-    const encoded = new Utf8Encoder().encode(sample);
-    expect([...encoded]).toEqual(utf8Of(sample));
-    expect(new Utf8Decoder().decode(encoded)).toBe(sample);
-    expect(new Utf8Encoder().encodeInto(sample, new Uint8Array(encoded.length))).toEqual({
-      read: sample.length,
-      written: encoded.length,
-    });
-  });
-
+describe("base64の復号", () => {
   test.each([
     ["", ""],
     ["Zg==", "f"],
@@ -50,7 +32,7 @@ describe("GASで使うポリフィル", () => {
     ["Zm9vYmE=", "fooba"],
     ["Zm9vYmFy", "foobar"],
   ])("base64の %s を復号する", (base64, text) => {
-    expect([...decodeBase64(base64)]).toEqual(utf8Of(text));
+    expect([...decodeBase64(base64)]).toEqual([...text].map((c) => c.charCodeAt(0)));
   });
 });
 

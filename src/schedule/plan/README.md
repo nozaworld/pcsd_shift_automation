@@ -10,7 +10,6 @@
 flowchart TD
   index["index.ts<br>planShifts（入口）"] --> wasm["wasm.ts<br>wasmの読み込み，受け渡しの並び"]
   wasm --> format["format.ts<br>シフトの列に書く文字列"]
-  wasm --> textCodec["textCodec.ts<br>TextEncoder・TextDecoderの代わり"]
   wasm --> lib["crates/plan/src/lib.rs<br>wasmの入口（planDays）"]
   lib --> codec["codec.rs<br>受け渡しの並びを読み書きする"]
   lib --> passes["passes.rs<br>1st〜4thパス"]

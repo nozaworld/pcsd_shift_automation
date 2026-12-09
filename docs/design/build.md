@@ -22,9 +22,10 @@
 
 - 決定: シフトの割り当ては`crates/plan/`のRustで書き，`pnpm build`が`cargo build`・wasm-bindgen CLI（`--target web`）・Rollupの順に実行する．wasmはbase64の文字列にして`dist/main.js`に入れ，GASでは`initSync`で同期で読み込む．JavaScriptとの受け渡しは，数値の並び（`Int32Array`）に詰めて行う．Rustのバージョンは`rust-toolchain.toml`で固定し，wasm-bindgen CLIは`Cargo.lock`と同じバージョンを使う．生成物はcommitせず，ビルドのたびに作る．wasm-bindgenでデバッグ用の名前のセクションを落とし，wasm-optの`-Oz`で縮める．GASでは，base64をGASの組み込みの`Utilities.base64Decode`で復号する．
 - 理由: GASの実行時間の上限（1回6分）の中で，人数の多い組織でもシフトを作れるようにする．割り当ての探索は計算だけでできていて，GASのサービスを呼ばないので，wasmにすると速くなる．GASに置けるファイルは`.js`・`.html`・`.json`だけなので，wasmは文字列にして埋め込む．毎時の処理は同期で書いてあるので，非同期の読み込みは使わない．GASは実行のたびにwasmを読み込み直し，10人・2週間のシートでは読み込みの時間が割り当ての計算の時間の数倍になる．読み込みの時間は主に復号とコンパイルの量で決まるので，wasmを小さくし，復号を組み込みの関数で行う．受け渡しを数値の並びにすると，serdeが生成する変換のコードが消え，wasmは216KBから166KBになり，Rustの依存のcrateは21個から11個になる．依存が減る分，更新への追従とサプライチェーンの攻撃面が減り，詰め方と読み方を自前で持つ負担と釣り合う．受け渡しの変換の時間は，serdeでも数値の並びでも計算の時間の0.01%未満で，計算の速さは同じである．wasm-packは開発元のrustwasmのorganizationがアーカイブされたので使わない．
-- トレードオフ: 開発とCIにRust・wasm-bindgen CLI・binaryenが要る．`dist/main.js`がwasmの分（base64で約220KB）大きくなる．受け渡しの並べ方を変えるときは，Rustの`codec.rs`とTypeScriptの`wasm.ts`の両方を直す．並べ方の正本は[src/schedule/plan/README.md](../../src/schedule/plan/README.md)である．GASのV8には`TextEncoder`・`TextDecoder`がないので，UTF-8だけを扱う代わりを`textCodec.ts`で入れる．
+- トレードオフ: 開発とCIにRust・wasm-bindgen CLI・binaryenが要る．`dist/main.js`がwasmの分（base64で約220KB）大きくなる．受け渡しの並べ方を変えるときは，Rustの`codec.rs`とTypeScriptの`wasm.ts`の両方を直す．並べ方の正本は[src/schedule/plan/README.md](../../src/schedule/plan/README.md)である．
 
 ## 経緯
 
+- 2026-12-10 ~~GASのV8にない`TextEncoder`・`TextDecoder`の代わりを`textCodec.ts`で入れる．~~ serdeを外した後のwasm-bindgenの生成コードが，これらを使わなくなったため（#75）
 - 2026-12-09 ~~JavaScriptとの受け渡しはserde-wasm-bindgenで行う．~~ GAS上でのwasmの読み込みの時間を縮め，Rustの依存を減らすため（#74）
 - 2026-11-29 ~~Node.jsの下限を22にする（`engines`は`>=22`）．~~ 22.23.5より古い版に，2026-11-11のセキュリティリリースで修正された脆弱性が残るため（#65）

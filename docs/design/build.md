@@ -26,6 +26,6 @@
 
 ## 経緯
 
-- 2026-12-10 ~~GASのV8にない`TextEncoder`・`TextDecoder`の代わりを`textCodec.ts`で入れる．~~ serdeを外した後のwasm-bindgenの生成コードが，これらを使わなくなったため（#75）
+- 2026-12-10 ~~GASのV8にない`TextEncoder`・`TextDecoder`の代わりを`textCodec.ts`で入れる．~~ serdeを外した後のwasm-bindgenの生成コードが，これらを使わなくなったため（#76）
 - 2026-12-09 ~~JavaScriptとの受け渡しはserde-wasm-bindgenで行う．~~ GAS上でのwasmの読み込みの時間を縮め，Rustの依存を減らすため（#74）
 - 2026-11-29 ~~Node.jsの下限を22にする（`engines`は`>=22`）．~~ 22.23.5より古い版に，2026-11-11のセキュリティリリースで修正された脆弱性が残るため（#65）

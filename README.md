@@ -63,7 +63,7 @@ GASのトリガーは，1時間おきに`runHourly`を呼ぶ1つだけである�
 
 Rollupとesbuildが`src/`をGASのV8ランタイムが解釈できる1つのJavaScriptファイルにまとめ，`appsscript.json`と使い方のHTMLとともに`dist/`に出力する．claspは`dist/`だけをアップロードする．型検査はTypeScript 7の`tsc`が別に行う．
 
-シフトの割り当て（`src/schedule/plan/`）は，Rustで書いた`crates/plan/`をwasmにして使う．`pnpm build:wasm`は，wasm-bindgenでデバッグ用の名前を落とし，wasm-optの`-Oz`で縮めてから，wasmをbase64の文字列にする．Rollupはその文字列を`dist/main.js`に入れる．GASでは，締めの実行の中でwasmを同期で読み込む．GASのV8には`TextEncoder`・`TextDecoder`がないので，`src/schedule/plan/textCodec.ts`がUTF-8だけを扱う代わりを入れる．
+シフトの割り当て（`src/schedule/plan/`）は，Rustで書いた`crates/plan/`をwasmにして使う．`pnpm build:wasm`は，wasm-bindgenでデバッグ用の名前を落とし，wasm-optの`-Oz`で縮めてから，wasmをbase64の文字列にする．Rollupはその文字列を`dist/main.js`に入れる．GASでは，締めの実行の中でwasmを同期で読み込む．
 
 ## 注意点
 

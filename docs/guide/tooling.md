@@ -6,12 +6,12 @@
 
 ```mermaid
 flowchart LR
-  A["git commit"] -->|lefthook| B["Biome・型検査・<br>コミットメッセージの形"]
+  A["git commit"] -->|lefthook| B["Biome・型検査・rustfmt・clippy・<br>コミットメッセージの形"]
   C["git push"] -->|lefthook| D["ブランチ名の形"]
-  E["PR を作る・更新する"] -->|GitHub Actions| F["code-checks: Biome・型検査・ビルド・テスト<br>pr-checks: PR のタイトル・ブランチ名"]
+  E["PR を作る・更新する"] -->|GitHub Actions| F["code-checks: Biome・型検査・ビルド・テスト・<br>rustfmt・clippy・cargo test<br>pr-checks: PR のタイトル・ブランチ名"]
 ```
 
-同じ検査を，手元ではlefthookが，GitHubではGitHub Actionsが行う．手元の検査は早く気付くためのもので，GitHubの検査はmainにmergeできるかを決める．
+Rustの検査の中身は[rust.md](rust.md)にある．同じ検査を，手元ではlefthookが，GitHubではGitHub Actionsが行う．手元の検査は早く気付くためのもので，GitHubの検査はmainにmergeできるかを決める．
 
 ## Node.js
 

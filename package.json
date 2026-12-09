@@ -14,7 +14,6 @@
     "typecheck": "pnpm build:wasm && tsc --noEmit",
     "test": "pnpm build:wasm && vitest run --exclude 'test/live/**'",
     "test:live": "vitest run --dir test/live",
-    "bench": "pnpm build:wasm && node bench/run.mjs",
     "lint": "biome check .",
     "lint:fix": "biome check --write .",
     "gas:push": "bash scripts/check-gas-push.sh && pnpm build && clasp push",

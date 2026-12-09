@@ -34,8 +34,6 @@ function sections(text: string): { heading: string; body: string }[] {
   return result.map(({ heading, body }) => ({ heading, body: body.join("\n") }));
 }
 
-export type Planner = (members: readonly Member[], days: readonly PlanDay[]) => string[];
-
 export function parseFixture(text: string): {
   days: { label: string; key: string; hours: string }[];
   columns: Column[];
@@ -88,9 +86,9 @@ export function parseFixture(text: string): {
   return { days, columns: columnList, planDays };
 }
 
-export function runFixture(text: string, plan: Planner = planShifts): Result {
+export function runFixture(text: string): Result {
   const { days, columns, planDays } = parseFixture(text);
-  const shifts = plan(
+  const shifts = planShifts(
     columns.map((c) => c.member),
     planDays,
   );

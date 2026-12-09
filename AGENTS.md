@@ -20,7 +20,6 @@ scripts/          規約の検査，GitHubの設定のシェルスクリプト
 src/              GASのコード（入口はsrc/main.ts，フォルダの役割はsrc/README.md）
 test/             Vitestのテストと，名字を置き換えた実際の返信のデータ（test/README.md）
 crates/plan/      シフトの割り当てのRustのcrate（wasmにしてGASで使う）
-bench/            TypeScriptとwasmの割り当ての時間の比較（pnpm bench）
 docs/design/      テーマごとの設計の理由（docs/design/README.md）
 docs/guide/       リポジトリを引き継ぐ人に向けた技術の解説
 LICENSE           MIT License

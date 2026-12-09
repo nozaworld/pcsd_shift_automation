@@ -1,35 +1,25 @@
 import { describe, expect, test } from "vitest";
-import { syntheticInput } from "../bench/synthetic";
-import { planDayPlansTs, planShifts, planShiftsWasm } from "../src/schedule/plan";
+import { planShifts } from "../src/schedule/plan";
 import { Utf8Decoder, Utf8Encoder } from "../src/schedule/plan/textCodec";
-import type { Assignment, DayPlan } from "../src/schedule/plan/types";
-import { decodeBase64, decodeOutput, encodeInput, planDayPlans } from "../src/schedule/plan/wasm";
+import { decodeBase64, decodeOutput, encodeInput } from "../src/schedule/plan/wasm";
 import { parseFixture, runFixture } from "./fixture";
 import { fixtures } from "./fixtureList";
 import { findRuleViolations } from "./shiftRules";
-
-function normalize(plans: readonly DayPlan[]): DayPlan[] {
-  const strip = (a: Assignment): Assignment => ({
-    memberId: a.memberId,
-    start: a.start,
-    end: a.end,
-    filler: a.filler === true,
-  });
-  return plans.map((p) => ({ staff: p.staff.map(strip), training: p.training.map(strip) }));
-}
+import { syntheticInput } from "./synthetic";
 
 describe.each(fixtures)("$name", ({ text }) => {
-  test("wasmの割り当てがTypeScriptの割り当てと一致する", () => {
+  test("wasmのシフトが固定した結果と一致する", () => {
     const { columns, planDays } = parseFixture(text);
-    const members = columns.map((c) => c.member);
-    expect(normalize(planDayPlans(members, planDays))).toEqual(
-      normalize(planDayPlansTs(members, planDays)),
-    );
-    expect(planShiftsWasm(members, planDays)).toEqual(planShifts(members, planDays));
+    expect(
+      planShifts(
+        columns.map((c) => c.member),
+        planDays,
+      ),
+    ).toMatchSnapshot();
   });
 
   test("wasmのシフトが割り当ての規則を守っている", () => {
-    expect(findRuleViolations(runFixture(text, planShiftsWasm))).toEqual([]);
+    expect(findRuleViolations(runFixture(text))).toEqual([]);
   });
 });
 
@@ -65,9 +55,9 @@ describe("GASで使うポリフィル", () => {
 });
 
 describe.each([15, 30, 60])("人工のデータ（%i人）", (count) => {
-  test("wasmのシフトがTypeScriptのシフトと一致する", () => {
+  test("wasmのシフトが固定した結果と一致する", () => {
     const { members, days } = syntheticInput(count);
-    expect(planShiftsWasm(members, days)).toEqual(planShifts(members, days));
+    expect(planShifts(members, days)).toMatchSnapshot();
   }, 60000);
 });
 

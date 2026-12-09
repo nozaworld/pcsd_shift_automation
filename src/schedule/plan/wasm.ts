@@ -102,7 +102,7 @@ export function planDayPlans(
   return decodeOutput(result, days.length);
 }
 
-export function planShiftsWasm(
+export function planShifts(
   members: readonly Member[],
   days: readonly PlanDay[],
   marginMinutes: number = DEFAULT_SHIFT_MARGIN_MINUTES,

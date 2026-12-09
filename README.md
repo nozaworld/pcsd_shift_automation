@@ -51,9 +51,8 @@ GASのトリガーは，1時間おきに`runHourly`を呼ぶ1つだけである�
 | コマンド | 内容 |
 |---|---|
 | `pnpm build` | `crates/plan/`をwasmにしてから`src/`をビルドし，GASのプロジェクトに置くファイルを`dist/`に出力する |
-| `pnpm build:wasm` | `crates/plan/`をwasmにし，wasm-bindgenのJavaScriptとbase64のwasmを`crates/plan/pkg/`に出力する．`typecheck`・`test`・`bench`も先に実行する |
+| `pnpm build:wasm` | `crates/plan/`をwasmにし，wasm-bindgenのJavaScriptとbase64のwasmを`crates/plan/pkg/`に出力する．`typecheck`・`test`も先に実行する |
 | `pnpm typecheck` | `tsc --noEmit`で型を検査する |
-| `pnpm bench` | シフトの割り当てのTypeScriptの実装とwasmの実装の時間を比べ，結果が一致するかを表示する |
 | `pnpm test` | 実際の返信からシフトを作って表を表示し，割り当ての規則を守っているかを確かめる |
 | `pnpm test:live` | 生協と学年暦の今のページを通信で読み，期間の営業時間と注記を表示する．手元で動かす |
 | `pnpm lint` | Biomeで整形・Lint・importの並びを検査する |

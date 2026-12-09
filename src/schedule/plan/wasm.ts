@@ -1,4 +1,3 @@
-import "./textCodec";
 import { initSync, planDays } from "../../../crates/plan/pkg/plan.js";
 import { wasmBase64 } from "../../../crates/plan/pkg/plan_wasm.js";
 import { DEFAULT_SHIFT_MARGIN_MINUTES, parseTimeRanges, type TimeRange } from "../../lib/timeRange";

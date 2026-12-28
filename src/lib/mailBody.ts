@@ -14,23 +14,3 @@ export function buildMailBody(lead: string, lines: readonly string[], notes = ""
     `${schedule}------------------${notes}\n\nよろしくお願いいたします．`
   );
 }
-
-function escapeHtml(text: string): string {
-  return text
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
-}
-
-export function buildHtmlBody(body: string, highlighted: readonly string[]): string {
-  return body
-    .split("\n")
-    .map((line) => {
-      const html = escapeHtml(line).replace(/https?:\/\/\S+/g, '<a href="$&">$&</a>');
-      return highlighted.includes(line)
-        ? `<span style="color:#c5221f;font-weight:bold">${html}</span>`
-        : html;
-    })
-    .join("<br>\n");
-}

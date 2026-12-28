@@ -30,8 +30,8 @@ export function sendConfirmMail(latest: LatestSentMail): void {
     latest.sentAt,
     days.map((day) => day.label),
   );
-  const { subject, body, ...options } = buildConfirmMail(days, url, training);
-  sendMail(addresses.join(","), subject, body, options);
+  const { subject, body } = buildConfirmMail(days, url, training);
+  sendMail(addresses.join(","), subject, body);
   console.log(`シフト担当（${addresses.length} 人）に確認のメールを送りました。`);
 }
 
@@ -52,8 +52,7 @@ export function sendShiftSchedule(latest: LatestSentMail): void {
     latest.sentAt,
     days.map((day) => day.label),
   );
-  const { body, ...options } = buildShiftScheduleMail(days, training);
-  replyToFirstMessage(latest, body, { cc: recipientEmail, ...options });
+  replyToFirstMessage(latest, buildShiftScheduleMail(days, training), { cc: recipientEmail });
   console.log("シフトを送信しました。");
   recordShiftSentAt(latest.row, new Date());
   registerShiftCalendar(latest.sentAt);

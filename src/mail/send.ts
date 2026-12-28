@@ -1,10 +1,5 @@
-export function sendMail(
-  to: string,
-  subject: string,
-  body: string,
-  options: { htmlBody?: string } = {},
-): void {
-  GmailApp.sendEmail(to, subject, body, options);
+export function sendMail(to: string, subject: string, body: string): void {
+  GmailApp.sendEmail(to, subject, body);
 }
 
 export function sendMailAndGetThread(

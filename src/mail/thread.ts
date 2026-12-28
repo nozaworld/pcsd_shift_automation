@@ -35,7 +35,7 @@ export function readThreadMessages(ref: ThreadRef): ThreadMessage[] {
 export function replyToFirstMessage(
   ref: ThreadRef,
   body: string,
-  options: { cc?: string; bcc?: string; htmlBody?: string },
+  options: { cc?: string; bcc?: string },
 ): void {
   const first = getThread(ref).getMessages()[0];
   if (!first) {

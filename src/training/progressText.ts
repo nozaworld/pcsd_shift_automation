@@ -18,8 +18,6 @@ type Progress = {
   finishedOn: Date | null;
 };
 
-export type ProgressLine = { text: string; finishes: boolean };
-
 const HEADING = "研修生の研修時間";
 
 export function formatHours(minutes: number): string {
@@ -74,17 +72,17 @@ export function startLines(
   records: readonly TraineeRecord[],
   rule: TrainingRule,
   first: Date,
-): ProgressLine[] {
+): string[] {
   return records.map((record) => {
     const progress = progressBefore(record, rule, first);
     const total = `・${record.name} ${formatHours(progress.totalMinutes)}`;
     if (progress.finishedOn) {
-      return { text: `${total}，テスト終了の見込み，今回から経験者`, finishes: true };
+      return `${total}，テスト終了の見込み，今回から経験者`;
     }
     const rest = progress.reached
       ? ""
       : `（残り${formatHours(rule.goalMinutes - progress.totalMinutes)}）`;
-    return { text: `${total}${rest}${nextTestNote(progress, rule)}`, finishes: false };
+    return `${total}${rest}${nextTestNote(progress, rule)}`;
   });
 }
 
@@ -93,26 +91,26 @@ export function periodLines(
   rule: TrainingRule,
   first: Date,
   last: Date,
-): ProgressLine[] {
+): string[] {
   return records.map((record) => {
     const start = progressBefore(record, rule, first);
     const end = progressBefore(record, rule, addDays(last, 1));
     const tests = end.testDates.filter((date) => date >= first).map(monthDay);
-    const text =
+    return (
       `・${record.name} 開始時（${monthDay(first)}）${formatHours(start.totalMinutes)}` +
       ` → 終了時（${monthDay(last)}）${formatHours(end.totalMinutes)}` +
       (tests.length > 0 ? `，テスト ${tests.join("・")}` : "") +
-      (end.finishedOn ? "，次の募集から経験者" : nextTestNote(end, rule));
-    return { text, finishes: end.finishedOn !== null };
+      (end.finishedOn ? "，次の募集から経験者" : nextTestNote(end, rule))
+    );
   });
 }
 
-export function startSection(lines: readonly ProgressLine[], first: Date): string {
+export function startSection(lines: readonly string[], first: Date): string {
   if (lines.length === 0) return "";
-  return `${HEADING}（${monthDay(first)}の開始時の見込み）\n${lines.map((l) => l.text).join("\n")}`;
+  return `${HEADING}（${monthDay(first)}の開始時の見込み）\n${lines.join("\n")}`;
 }
 
-export function periodSection(lines: readonly ProgressLine[]): string {
+export function periodSection(lines: readonly string[]): string {
   if (lines.length === 0) return "";
-  return `${HEADING}（見込み）\n${lines.map((l) => l.text).join("\n")}`;
+  return `${HEADING}（見込み）\n${lines.join("\n")}`;
 }

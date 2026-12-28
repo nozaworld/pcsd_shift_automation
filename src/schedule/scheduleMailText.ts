@@ -1,8 +1,8 @@
 import { toHalfWidth } from "../lib/format";
-import { buildHtmlBody, buildMailBody } from "../lib/mailBody";
+import { buildMailBody } from "../lib/mailBody";
 import { ORGANIZATION_NAME, ORGANIZATION_SHORT_NAME } from "../lib/organization";
 import { formatTime, parseTimeRanges, type TimeRange } from "../lib/timeRange";
-import { type ProgressLine, periodSection } from "../training/progressText";
+import { periodSection } from "../training/progressText";
 
 export type ScheduleDay = {
   label: string;
@@ -69,18 +69,11 @@ export function findStaffGaps(days: readonly ScheduleDay[]): {
   return { lines, unreadable };
 }
 
-export type MailBody = { body: string; htmlBody?: string };
-
-function withHtml(body: string, training: readonly ProgressLine[]): MailBody {
-  const highlighted = training.filter((l) => l.finishes).map((l) => l.text);
-  return highlighted.length > 0 ? { body, htmlBody: buildHtmlBody(body, highlighted) } : { body };
-}
-
 export function buildConfirmMail(
   days: readonly ScheduleDay[],
   sheetUrl: string,
-  training: readonly ProgressLine[],
-): { subject: string } & MailBody {
+  training: readonly string[],
+): { subject: string; body: string } {
   const first = days[0];
   const last = days[days.length - 1];
   if (!first || !last) {
@@ -94,17 +87,14 @@ export function buildConfirmMail(
     `「${ORGANIZATION_SHORT_NAME}」メニューの「シフトを送る」で送ってください．\n` +
     `シート: ${sheetUrl}\n\n` +
     "今の内容で送ると，次の本文が届きます．\n\n" +
-    `${separator}\n${buildShiftScheduleMail(days, training).body}\n${separator}`;
-  return {
-    subject: `【${ORGANIZATION_NAME}】${period}のシフトの確認のお願い`,
-    ...withHtml(body, training),
-  };
+    `${separator}\n${buildShiftScheduleMail(days, training)}\n${separator}`;
+  return { subject: `【${ORGANIZATION_NAME}】${period}のシフトの確認のお願い`, body };
 }
 
 export function buildShiftScheduleMail(
   days: readonly ScheduleDay[],
-  training: readonly ProgressLine[],
-): MailBody {
+  training: readonly string[],
+): string {
   const first = days[0];
   const last = days[days.length - 1];
   if (!first || !last) {
@@ -115,10 +105,9 @@ export function buildShiftScheduleMail(
   const notes =
     (lines.length > 0 ? `\n\n${GAP_NOTICE}\n${lines.join("\n")}` : "") +
     (section === "" ? "" : `\n\n${section}`);
-  const body = buildMailBody(
+  return buildMailBody(
     `${first.label}~${last.label}のシフトをお送りします．`,
     days.map(({ label, shift }) => `${label} ${shift}`),
     notes,
   );
-  return withHtml(body, training);
 }

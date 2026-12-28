@@ -1,5 +1,4 @@
 import { describe, expect, test } from "vitest";
-import { buildHtmlBody } from "../src/lib/mailBody";
 import { parseShiftText } from "../src/lib/shiftText";
 import { buildShiftRequestMail } from "../src/request/requestMailText";
 import { buildConfirmMail, buildShiftScheduleMail } from "../src/schedule/scheduleMailText";
@@ -111,28 +110,18 @@ describe("メールの研修生の欄", () => {
     `);
   });
 
-  test("テストを終える人がいるときだけ，HTMLの本文でその行に色を付ける", () => {
+  test("確認のメールとシフトのメールの本文に，研修生の欄を載せる", () => {
     const days = [{ label: "2/15(月)", hours: "9:45-15:15", shift: "9:45-15:15 A" }];
     const lines = periodLines(records, rule, day(2, 15), day(2, 26));
-    const mail = buildShiftScheduleMail(days, lines);
-    expect(mail.htmlBody?.match(/<span[^>]*>[^<]*<\/span>/g)).toEqual([
-      expect.stringContaining("・佐藤"),
-    ]);
-    const confirm = buildConfirmMail(days, "https://example.com/a#gid=1", lines);
-    expect(confirm.htmlBody).toContain('<a href="https://example.com/a#gid=1">');
-    expect(buildShiftScheduleMail(days, lines.slice(1, 2)).htmlBody).toBeUndefined();
+    const section = periodSection(lines);
+    expect(buildShiftScheduleMail(days, lines)).toContain(section);
+    expect(buildConfirmMail(days, "https://example.com/a", lines).body).toContain(section);
   });
 
   test("研修生がいなければ，本文は変わらない", () => {
     const days = [{ label: "2/15(月)", hours: "9:45-15:15", shift: "9:45-15:15 A" }];
-    expect(buildShiftScheduleMail(days, [])).toEqual({
-      body: expect.not.stringContaining("研修"),
-    });
+    expect(buildShiftScheduleMail(days, [])).not.toContain("研修");
     expect(startSection([], day(2, 15))).toBe("");
-  });
-
-  test("HTMLの本文で記号を置き換える", () => {
-    expect(buildHtmlBody("<a> & b\nc", [])).toBe("&lt;a&gt; &amp; b<br>\nc");
   });
 });
 

@@ -15,13 +15,7 @@ import {
   type TrainingSettings,
   writeTrainingCountFrom,
 } from "../sheets/settings";
-import {
-  type ProgressLine,
-  periodLines,
-  progressBefore,
-  startLines,
-  type TrainingDay,
-} from "./progressText";
+import { periodLines, progressBefore, startLines, type TrainingDay } from "./progressText";
 
 type TraineeDays = Trainee & { days: TrainingDay[] };
 
@@ -91,7 +85,7 @@ export function updateTrainingMinutes(): Training | null {
   return training;
 }
 
-function linesOf(build: (training: Training) => ProgressLine[]): ProgressLine[] {
+function linesOf(build: (training: Training) => string[]): string[] {
   try {
     const training = updateTrainingMinutes();
     return training ? build(training) : [];
@@ -101,11 +95,11 @@ function linesOf(build: (training: Training) => ProgressLine[]): ProgressLine[] 
   }
 }
 
-export function trainingStartLines(first: Date): ProgressLine[] {
+export function trainingStartLines(first: Date): string[] {
   return linesOf(({ trainees, settings }) => startLines(trainees, settings, first));
 }
 
-export function trainingPeriodLines(sheetDate: Date, labels: readonly string[]): ProgressLine[] {
+export function trainingPeriodLines(sheetDate: Date, labels: readonly string[]): string[] {
   const first = dateOnOrAfter(sheetDate, labels[0]);
   const last = dateOnOrAfter(sheetDate, labels[labels.length - 1]);
   if (!first || !last) return [];

@@ -79,6 +79,7 @@ fn assign_staff(
     let limit = Limit {
         max_people: MAX_PEOPLE_PER_RANGE,
         strict: false,
+        prefers_noon: ranges.len() == 1,
     };
     for (k, &range) in ranges.iter().enumerate() {
         let required = forced.filter(|&(_, index)| index == k).map(|(id, _)| id);
@@ -205,6 +206,7 @@ pub fn plan_day(
     let limit = Limit {
         max_people: MAX_PEOPLE_PER_RANGE,
         strict: true,
+        prefers_noon: false,
     };
     let mut training = Vec::new();
     for &range in ranges {

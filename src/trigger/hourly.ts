@@ -5,8 +5,10 @@ import { sendShiftRequestEmail } from "../request/sendRequestMail";
 import { closeShiftRequest } from "../schedule/closeRequest";
 import { syncShiftCalendar } from "../schedule/shiftCalendar";
 import { readScheduleSettings } from "../sheets/settings";
+import { updateTrainingMinutes } from "../training/training";
 
 const HOURLY_FUNCTION_NAME = "runHourly";
+const TRAINING_UPDATE_HOUR = 0;
 
 function runTask(name: string, task: () => void): boolean {
   try {
@@ -40,6 +42,10 @@ export function runHourly(): void {
 
   if (now.getDay() === reminder.weekday && now.getHours() === reminder.hour) {
     results.push(runTask("催促のメールの送信", sendReminderMail));
+  }
+
+  if (now.getHours() === TRAINING_UPDATE_HOUR) {
+    results.push(runTask("研修時間の計算", updateTrainingMinutes));
   }
 
   const failures = results.filter((ok) => !ok).length;

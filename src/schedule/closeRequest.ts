@@ -1,10 +1,11 @@
-import { formatDate, nextWeekdayHour, submissionDeadline } from "../lib/date";
+import { dateOnOrAfter, formatDate, nextWeekdayHour, submissionDeadline } from "../lib/date";
 import { errorMessage } from "../lib/error";
 import { parseTimeRanges, type TimeRange } from "../lib/timeRange";
 import { writeRepliesUntil } from "../reply/collector";
 import {
   dateSheetName,
-  deleteExpiredDateSheets,
+  deleteDateSheets,
+  findExpiredDateSheetNames,
   hasShiftPlan,
   readDateSheet,
   writeShiftColumn,
@@ -13,6 +14,7 @@ import { readMembers } from "../sheets/members";
 import { readScheduleSettings, readShiftAutoSend } from "../sheets/settings";
 import { getSheet } from "../sheets/sheet";
 import { findLatestSentMail, type LatestSentMail } from "../sheets/timeLine";
+import { carryOverTraining, finishTraining } from "../training/training";
 import { type Member, type PlanDay, planShifts } from "./plan";
 import { sendConfirmMail, sendShiftSchedule } from "./scheduleMail";
 
@@ -79,8 +81,14 @@ export function closeShiftRequest(): boolean {
 
   if (isSameHour(now, deadline)) {
     writeRepliesUntil(latest, deadline);
+    const first = dateOnOrAfter(latest.sentAt, readDateSheet(sheet).days[0]?.label);
+    if (first) finishTraining(first);
     writeShiftPlan(sheet, settings.marginMinutes);
-    deleteExpiredDateSheets(now, sheet.getName(), settings.keepMonths);
+    const expired = findExpiredDateSheetNames(now, sheet.getName(), settings.keepMonths);
+    if (expired.length > 0) {
+      carryOverTraining(expired);
+      deleteDateSheets(expired);
+    }
     return true;
   }
   if (isSameHour(now, confirmAt)) {

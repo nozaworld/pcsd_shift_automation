@@ -21,6 +21,7 @@ export function buildShiftRequestMail(
   shiftDays: readonly ShiftDay[],
   irregularDays: readonly string[],
   deadline: Date,
+  training = "",
 ): { subject: string; body: string } {
   const first = shiftDays[0];
   const last = shiftDays[shiftDays.length - 1];
@@ -40,6 +41,7 @@ export function buildShiftRequestMail(
       notes += `・${day}\n`;
     }
   }
+  if (training !== "") notes += `\n${training}\n`;
   notes += `\n${formatDeadline(deadline)}までにシフトの提出をお願いします．`;
 
   return {

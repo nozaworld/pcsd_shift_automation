@@ -135,6 +135,34 @@ function dayLabel(value: unknown): string {
   return value instanceof Date ? formatMonthDayWithWeekday(value) : String(value ?? "").trim();
 }
 
+export type DateSheet = { sheet: Sheet; date: Date };
+
+export function listDateSheets(): DateSheet[] {
+  return SpreadsheetApp.getActiveSpreadsheet()
+    .getSheets()
+    .flatMap((sheet) => {
+      const date = dateOfDateSheetName(sheet.getName());
+      return date ? [{ sheet, date }] : [];
+    });
+}
+
+export function readDateSheetShifts(sheet: Sheet): {
+  members: MemberColumn[];
+  days: { label: string; hours: string; shift: string }[];
+} {
+  const column = findShiftColumn(sheet);
+  if (column === null || sheet.getLastRow() < FIRST_DAY_ROW) return { members: [], days: [] };
+  const { members, days } = readDateSheet(sheet);
+  return {
+    members,
+    days: days.map(({ label, hours, cell }) => ({
+      label,
+      hours,
+      shift: String(cell(column) ?? "").trim(),
+    })),
+  };
+}
+
 export function writeShiftColumn(sheet: Sheet, shifts: readonly string[]): number {
   let column = findShiftColumn(sheet);
   if (column === null) {
@@ -199,20 +227,20 @@ export function expiredDateSheetNames(
   });
 }
 
-export function deleteExpiredDateSheets(now: Date, keepName: string, keepMonths: number): void {
+export function findExpiredDateSheetNames(
+  now: Date,
+  keepName: string,
+  keepMonths: number,
+): string[] {
+  const names = listDateSheets().map(({ sheet }) => sheet.getName());
+  return expiredDateSheetNames(names, now, keepName, keepMonths);
+}
+
+export function deleteDateSheets(names: readonly string[]): void {
   const spreadsheet = SpreadsheetApp.getActiveSpreadsheet();
-  const sheets = spreadsheet.getSheets();
-  const expired = new Set(
-    expiredDateSheetNames(
-      sheets.map((sheet) => sheet.getName()),
-      now,
-      keepName,
-      keepMonths,
-    ),
-  );
-  for (const sheet of sheets) {
+  for (const { sheet } of listDateSheets()) {
     const name = sheet.getName();
-    if (!expired.has(name)) continue;
+    if (!names.includes(name)) continue;
     try {
       spreadsheet.deleteSheet(sheet);
       console.log(`古い日付名のシート ${name} を削除しました。`);

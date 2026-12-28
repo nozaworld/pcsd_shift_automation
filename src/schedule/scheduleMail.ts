@@ -6,6 +6,7 @@ import { readShiftManagerAddresses } from "../sheets/members";
 import { readSettings } from "../sheets/settings";
 import { getSheet } from "../sheets/sheet";
 import { findLatestSentMail, type LatestSentMail, recordShiftSentAt } from "../sheets/timeLine";
+import { trainingPeriodLines } from "../training/training";
 import { buildConfirmMail, buildShiftScheduleMail, findStaffGaps } from "./scheduleMailText";
 import { registerShiftCalendar } from "./shiftCalendar";
 
@@ -25,7 +26,11 @@ export function sendConfirmMail(latest: LatestSentMail): void {
     throw new Error(`シート ${sheet.getName()} の「シフト」の列にシフトがありません。`);
   }
   const url = `${SpreadsheetApp.getActiveSpreadsheet().getUrl()}#gid=${sheet.getSheetId()}`;
-  const { subject, body } = buildConfirmMail(days, url);
+  const training = trainingPeriodLines(
+    latest.sentAt,
+    days.map((day) => day.label),
+  );
+  const { subject, body } = buildConfirmMail(days, url, training);
   sendMail(addresses.join(","), subject, body);
   console.log(`シフト担当（${addresses.length} 人）に確認のメールを送りました。`);
 }
@@ -43,7 +48,11 @@ export function sendShiftSchedule(latest: LatestSentMail): void {
     );
   }
   const { recipientEmail } = readSettings();
-  replyToFirstMessage(latest, buildShiftScheduleMail(days), { cc: recipientEmail });
+  const training = trainingPeriodLines(
+    latest.sentAt,
+    days.map((day) => day.label),
+  );
+  replyToFirstMessage(latest, buildShiftScheduleMail(days, training), { cc: recipientEmail });
   console.log("シフトを送信しました。");
   recordShiftSentAt(latest.row, new Date());
   registerShiftCalendar(latest.sentAt);

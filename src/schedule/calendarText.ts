@@ -1,38 +1,20 @@
-import { toHalfWidth } from "../lib/format";
-import { isTimeRangesText } from "../lib/timeRange";
+import { parseShiftText } from "../lib/shiftText";
 
 export type ShiftEvent = { title: string; start: number; end: number };
 
-const NO_STAFF = "なし";
-const TRAINING_REGEX = /^(.*?)[（(]研修[：:](.*)[）)]$/;
-const ASSIGNMENT_REGEX = /^(\d{1,2}):(\d{2})-(\d{1,2}):(\d{2})\s+(\S.*)$/;
 const TRAINEE_SUFFIX = "（研修）";
 
-function parseAssignments(text: string, suffix: string): ShiftEvent[] | null {
-  const events: ShiftEvent[] = [];
-  for (const part of text.split(/[，,]/)) {
-    const match = toHalfWidth(part.trim()).match(ASSIGNMENT_REGEX);
-    if (!match) return null;
-    const [, sh = "", sm = "", eh = "", em = "", name = ""] = match;
-    const start = Number(sh) * 60 + Number(sm);
-    const end = Number(eh) * 60 + Number(em);
-    if (start >= end) return null;
-    events.push({ title: `${name.trim()}${suffix}`, start, end });
-  }
-  return events;
-}
-
 export function shiftEvents(hours: string, shift: string): ShiftEvent[] | null {
-  const text = shift.trim();
-  if (text === NO_STAFF) return [];
-  if (text !== "" && text === hours.trim() && !isTimeRangesText(text)) return [];
-
-  const training = text.match(TRAINING_REGEX);
-  const staff = parseAssignments(training ? (training[1] ?? "") : text, "");
-  if (!staff) return null;
-  if (!training) return staff;
-  const trainees = parseAssignments(training[2] ?? "", TRAINEE_SUFFIX);
-  return trainees ? [...staff, ...trainees] : null;
+  const parsed = parseShiftText(hours, shift);
+  if (!parsed) return null;
+  return [
+    ...parsed.staff.map(({ name, start, end }) => ({ title: name, start, end })),
+    ...parsed.training.map(({ name, start, end }) => ({
+      title: `${name}${TRAINEE_SUFFIX}`,
+      start,
+      end,
+    })),
+  ];
 }
 
 function eventKey(event: ShiftEvent): string {

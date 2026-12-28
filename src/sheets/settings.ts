@@ -47,14 +47,16 @@ export function readCalendarId(): string {
   return String(readSettingTable().get(CALENDAR_ID_NAME) ?? "").trim();
 }
 
-export function writeCalendarId(id: string): void {
+function writeSetting(name: string, value: string | Date): void {
   const sheet = getSheet(SETTING_SHEET_NAME);
   const names: unknown[][] = sheet.getRange(1, 1, Math.max(sheet.getLastRow(), 1), 1).getValues();
-  const index = names.findIndex(
-    ([name], i) => i > 0 && String(name ?? "").trim() === CALENDAR_ID_NAME,
-  );
+  const index = names.findIndex(([cell], i) => i > 0 && String(cell ?? "").trim() === name);
   const row = index === -1 ? sheet.getLastRow() + 1 : index + 1;
-  sheet.getRange(row, 1, 1, 2).setValues([[CALENDAR_ID_NAME, id]]);
+  sheet.getRange(row, 1, 1, 2).setValues([[name, value]]);
+}
+
+export function writeCalendarId(id: string): void {
+  writeSetting(CALENDAR_ID_NAME, id);
 }
 
 export type WeekdayHour = { weekday: number; hour: number };
@@ -126,6 +128,61 @@ export function readScheduleSettings(): ScheduleSettings {
     marginMinutes: readInteger(table, "営業時間の余白（分）", DEFAULT_SHIFT_MARGIN_MINUTES, 0, 60),
     keepMonths: readInteger(table, "シートを残す期間（か月）", 4, 1, 120),
   };
+}
+
+export type TrainingSettings = {
+  countFrom: Date;
+  goalMinutes: number;
+  testMinutes: number | null;
+};
+
+const TRAINING_COUNT_FROM_NAME = "研修時間を数え始める日";
+const DEFAULT_TRAINING_HOURS = 18;
+
+function readHours(table: Map<string, unknown>, name: string): number | null {
+  const value = optionalValue(table, name);
+  if (value === undefined) return null;
+  const text = toHalfWidth(String(value)).trim();
+  if (!/^\d+(\.\d+)?$/.test(text) || Number(text) === 0) {
+    throw new Error(
+      `${SETTING_SHEET_NAME} シートの「${name}」の値「${String(value)}」は，時間の数字（例: 1.5）で書いてください。`,
+    );
+  }
+  return Math.round(Number(text) * 60);
+}
+
+function parseDay(value: unknown): Date | null {
+  if (value instanceof Date) {
+    return new Date(value.getFullYear(), value.getMonth(), value.getDate());
+  }
+  const match = toHalfWidth(String(value))
+    .trim()
+    .match(/^(\d{4})\/(\d{1,2})\/(\d{1,2})$/);
+  if (!match) return null;
+  const [, year = "", month = "", day = ""] = match;
+  const date = new Date(Number(year), Number(month) - 1, Number(day));
+  return date.getMonth() === Number(month) - 1 ? date : null;
+}
+
+export function readTrainingSettings(): TrainingSettings | null {
+  const table = readSettingTable();
+  const value = optionalValue(table, TRAINING_COUNT_FROM_NAME);
+  if (value === undefined) return null;
+  const countFrom = parseDay(value);
+  if (!countFrom) {
+    throw new Error(
+      `${SETTING_SHEET_NAME} シートの「${TRAINING_COUNT_FROM_NAME}」の値「${String(value)}」は，日付（例: 2026/12/7）で書いてください。`,
+    );
+  }
+  return {
+    countFrom,
+    goalMinutes: readHours(table, "研修を終える時間") ?? DEFAULT_TRAINING_HOURS * 60,
+    testMinutes: readHours(table, "研修終了テストの時間"),
+  };
+}
+
+export function writeTrainingCountFrom(date: Date): void {
+  writeSetting(TRAINING_COUNT_FROM_NAME, date);
 }
 
 export function readSettings(): Settings {

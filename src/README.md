@@ -7,6 +7,7 @@ GASのコードを機能ごとのフォルダに分けて置く．入口は`main
 | [`request/`](request/README.md) | シフト提出依頼メールと未提出の人への催促の送信．営業予定と学年暦のページを読み，メールを組み立てて送る |
 | [`reply/`](reply/README.md) | 返信の集計．返信の本文からシフトを読み，日付名のシートに書く |
 | [`schedule/`](schedule/README.md) | シフトの作成と送信．日付名のシートの提出からシフトを割り当て，募集のスレッドへ返信する |
+| [`training/`](training/README.md) | 研修生の研修時間の計算．メールに載せる行を作り，研修を終える人の「研修生」のチェックを外す |
 | [`sheets/`](sheets/README.md) | スプレッドシートの読み書き．各シートの形は，このフォルダのファイルだけが知る |
 | [`mail/`](mail/README.md) | Gmailの送信と読み出し．GmailのAPIを呼ぶのは，このフォルダのファイルだけである |
 | [`lib/`](lib/README.md) | 日付・時間帯・文字列・メールの本文の共通の処理 |
@@ -23,6 +24,11 @@ flowchart TD
   trigger --> reply
   trigger --> schedule
   trigger --> sheets
+  trigger --> training
+  request --> training
+  schedule --> training
+  training --> sheets
+  training --> lib
   request --> sheets
   reply --> sheets
   schedule --> sheets

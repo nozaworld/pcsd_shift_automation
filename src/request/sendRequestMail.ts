@@ -5,6 +5,8 @@ import { sendMailAndGetThread } from "../mail/send";
 import { createDateSheet, dateSheetName } from "../sheets/dateSheet";
 import { readScheduleSettings, readSettings } from "../sheets/settings";
 import { hasSentMailOn, recordSentMail } from "../sheets/timeLine";
+import { startSection } from "../training/progressText";
+import { trainingStartLines } from "../training/training";
 import { fetchIrregularLectureDays } from "./lectureCalendar";
 import { buildShiftRequestMail, hasWorkDay } from "./requestMailText";
 import { fetchShopSchedule, NO_SCHEDULE_INFO, scheduleKey } from "./shopSchedule";
@@ -48,6 +50,7 @@ export function sendShiftRequestEmail(): void {
     shiftDays,
     irregularDays,
     submissionDeadline(now, settings.deadline),
+    firstDate ? startSection(trainingStartLines(firstDate), firstDate) : "",
   );
 
   try {

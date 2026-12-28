@@ -4,6 +4,7 @@ import type { Result } from "./fixture";
 const MIN_SHIFT_MINUTES = 90;
 const SLOT_MINUTES = 15;
 const MAX_TRAINEES_PER_RANGE = 2;
+const NOON: TimeRange = { start: 12 * 60, end: 13 * 60 };
 
 type Segment = TimeRange & { name: string };
 
@@ -60,6 +61,56 @@ function overlapping(segments: Segment[]): string[] {
     }
   });
   return found;
+}
+
+function minutesFromNoon(time: number): number {
+  return Math.max(NOON.start - time, time - NOON.end, 0);
+}
+
+function canWork(submitted: readonly TimeRange[], hours: TimeRange, shift: TimeRange): boolean {
+  const minimum = Math.min(MIN_SHIFT_MINUTES, hours.end - hours.start);
+  return submitted.some((r) => {
+    if (r.end - r.start >= MIN_SHIFT_MINUTES) {
+      return contains(r, shift) && shift.end - shift.start >= minimum;
+    }
+    return (
+      shift.start === Math.max(r.start, hours.start) && shift.end === Math.min(r.end, hours.end)
+    );
+  });
+}
+
+function nearerHandover(
+  hours: TimeRange,
+  staff: readonly Segment[],
+  available: ReadonlyMap<string, readonly TimeRange[]>,
+  teachingMinutes: (segments: readonly Segment[]) => number,
+): Segment[] | null {
+  const [first, second] = staff;
+  if (staff.length !== 2 || !first || !second) return null;
+  if (first.end !== second.start || first.name === second.name) return null;
+  const length = second.end - first.start;
+  for (let start = hours.start; start + length <= hours.end; start += SLOT_MINUTES) {
+    const end = start + length;
+    for (let time = hours.start; time < end; time += SLOT_MINUTES) {
+      if (time <= start || minutesFromNoon(time) >= minutesFromNoon(first.end)) continue;
+      for (const [a, b] of [
+        [first.name, second.name],
+        [second.name, first.name],
+      ] as const) {
+        const plan = [
+          { name: a, start, end: time },
+          { name: b, start: time, end },
+        ];
+        if (
+          plan.every((s) => canWork(available.get(s.name) ?? [], hours, s)) &&
+          teachingMinutes(plan) >= teachingMinutes(staff)
+        ) {
+          return plan;
+        }
+      }
+    }
+  }
+  return null;
 }
 
 export function findRuleViolations(result: Result): string[] {
@@ -143,6 +194,24 @@ export function findRuleViolations(result: Result): string[] {
         if (ranges.some((r) => overlaps(r, gap))) {
           report(`誰もいない ${show(gap)} に出られる経験者 ${name} が入っていない`);
         }
+      }
+    }
+
+    const [onlyRange] = hours;
+    if (hours.length === 1 && onlyRange) {
+      const learnerRanges = [...available].flatMap(([name, ranges]) =>
+        byName.get(name)?.member.isTrainee ? ranges : [],
+      );
+      const teachingMinutes = (segments: readonly Segment[]) => {
+        const teaching = segments.filter((s) => !byName.get(s.name)?.member.isFirstYear);
+        const minutes = (rs: readonly TimeRange[]) =>
+          rs.reduce((sum, r) => sum + r.end - r.start, 0);
+        return minutes(teaching) - minutes(uncovered(teaching, learnerRanges));
+      };
+      const nearer = nearerHandover(onlyRange, cell.staff, available, teachingMinutes);
+      if (nearer) {
+        const text = nearer.map((s) => `${show(s)} ${s.name}`).join("，");
+        report(`交代の時刻を12:00-13:00に近づけられる: ${text}`);
       }
     }
 
